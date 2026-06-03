@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# install — sync iris-bday-website → /var/www/iris
+#
+# Run as: sudo ./install
+#   - if EUID==0: deploy directly
+#   - if EUID!=0 and sudo -n succeeds: re-exec self under sudo
+#   - if EUID!=0 and sudo -n fails: prompt for password, re-exec under sudo
+#
+# What it does:
+#   1. git pull (only if a remote is configured and we're in a clean tree)
+#   2. rsync repo files → /var/www/iris (index.html is the only real file)
+#   3. chown www-data:www-data, chmod 644
+#
+# Safe to run repeatedly. /var/www/iris must already exist (it does —
+# it's a static directory served by Caddy on dev.learhy.net).
+
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DEST="/var/www/iris"
+
+log()  { printf '\033[1;36m[install]\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m[install]\033[0m %s\n' "$*" >&2; }
+die()  { printf '\033[1;31m[install]\033[0m %s\n' "$*" >&2; exit 1; }
+
+# ── root check / privilege escalation ───────────────────────────────────────
+escalate() {
+  if [[ $EUID -eq 0 ]]; then
+    return 0
+  fi
+  if command -v sudo >/dev/null 2>&1; then
+    if sudo -n true 2>/dev/null; then
+      log "sudo passwordless — escalating"
+    else
+      log "sudo password required"
+    fi
+    exec sudo --preserve-env=REPO_DIR,DEST bash "$0" "$@"
+  else
+    die "need root or sudo to write $DEST"
+  fi
+}
+
+# ── preflight ───────────────────────────────────────────────────────────────
+[[ -d "$REPO_DIR/.git" ]] || die "$REPO_DIR is not a git repository"
+[[ -d "$DEST" ]]           || die "$DEST does not exist (create it first)"
+
+escalate "$@"
+
+# ── pull latest from origin ─────────────────────────────────────────────────
+if git -C "$REPO_DIR" remote get-url origin >/dev/null 2>&1; then
+  branch="$(git -C "$REPO_DIR" rev-parse --abbrev-ref HEAD)"
+  log "pulling origin/$branch"
+  if ! git -C "$REPO_DIR" pull --ff-only origin "$branch"; then
+    warn "pull failed (dirty tree or no upstream) — using local checkout"
+  fi
+else
+  warn "no remote configured — deploying local checkout as-is"
+fi
+
+# ── rsync into place ────────────────────────────────────────────────────────
+log "syncing $REPO_DIR → $DEST"
+
+# --delete would wipe anything else in /var/www/iris; we only want to manage
+# the files this repo owns, so rsync each tracked file explicitly. (Today
+# that's just index.html — if you add assets later, list them here or switch
+# to a manifest.)
+rsync -av --checksum \
+  --exclude='.git' \
+  --exclude='install' \
+  --exclude='README.md' \
+  --exclude='.gitignore' \
+  --exclude='.gitattributes' \
+  "$REPO_DIR/" "$DEST/"
+
+# ── permissions ─────────────────────────────────────────────────────────────
+chown -R www-data:www-data "$DEST" 2>/dev/null || \
+  warn "chown www-data failed (may not exist on this host) — leaving owner as $SUDO_USER"
+find "$DEST" -type f -exec chmod 644 {} +
+find "$DEST" -type d -exec chmod 755 {} +
+
+# ── summary ─────────────────────────────────────────────────────────────────
+served_file="$DEST/index.html"
+if [[ -f "$served_file" ]]; then
+  bytes=$(stat -c%s "$served_file")
+  log "deployed — $served_file ($bytes bytes)"
+else
+  die "deploy failed: $served_file not present after rsync"
+fi

@@ -1,0 +1,2026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>FEMA/CDC Emergency Portal — Sector 7</title>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Roboto+Mono:wght@400;500&family=VT323&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+  <style>
+/* ══ RESET ══ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ══ DESIGN TOKENS ══ */
+:root {
+  --navy:       #162d5e;
+  --navy-dk:    #0e1e3e;
+  --navy-lt:    #1e3d80;
+  --blue:       #2060b0;
+  --blue-lt:    #dce9f8;
+  --red:        #b52b20;
+  --red-lt:     #fef0ef;
+  --amber:      #b05a00;
+  --amber-lt:   #fff4e6;
+  --bg:         #e8edf5;
+  --surface:    #ffffff;
+  --surface2:   #f2f5fa;
+  --text:       #1a1c28;
+  --text2:      #44485a;
+  --text3:      #72768a;
+  --border:     #c4cdd8;
+  --border-dk:  #8a96aa;
+  --success:    #1a5e35;
+  --success-lt: #eaf4ef;
+  --sans:  'Public Sans', system-ui, Arial, sans-serif;
+  --mono:  'Roboto Mono', 'Courier New', monospace;
+  --crt:   'VT323', 'Courier New', monospace;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ══ FULLSCREEN LOADING OVERLAY ══ */
+#loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: #050505;
+  z-index: 9100;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(32px, 6vw, 80px);
+  transform-origin: top left;
+}
+
+#ol-lines {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: #c8c8c8;
+  margin-bottom: 28px;
+  max-width: 560px;
+}
+
+.ol-line {
+  display: block;
+  opacity: 0;
+  animation: tl 0.04s forwards;
+  margin-bottom: 5px;
+  line-height: 1.55;
+}
+
+@keyframes tl { to { opacity: 1; } }
+
+#bar-wrap {
+  width: 100%;
+  max-width: 480px;
+  height: 3px;
+  background: #1a1a1a;
+  margin-bottom: 6px;
+}
+
+#bar-fill {
+  height: 100%;
+  width: 0%;
+  background: #c8c8c8;
+  transition: width 0.4s ease;
+}
+
+#bar-pct {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #444;
+}
+
+/* ══ PIP TV ══ */
+#pip-tv {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  width: 240px;
+  z-index: 9000;
+  background: #000;
+  border: 1px solid rgba(255,255,255,0.15);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  overflow: hidden;
+  display: none; /* shown after loading */
+}
+
+/* Smaller PiP on mobile */
+@media (max-width: 479px) {
+  #pip-tv { width: 170px; }
+}
+
+#pip-tv.minimized #pip-body { display: none; }
+#pip-tv.fullscreen-broadcast { z-index: 9500; }
+
+#pip-topbar {
+  background: #1a1a1a;
+  border-bottom: 1px solid #333;
+  padding: 5px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: default;
+  user-select: none;
+}
+
+.pip-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: #aaa;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pip-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #e03030;
+  animation: pip-blink 2s step-end infinite;
+  flex-shrink: 0;
+}
+
+@keyframes pip-blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+.pip-ctrl { display: flex; gap: 4px; }
+
+.pip-btn {
+  background: #2a2a2a;
+  border: 1px solid #444;
+  color: #999;
+  font-family: var(--mono);
+  font-size: 11px;
+  width: 18px; height: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background 0.1s;
+}
+
+.pip-btn:hover { background: #3a3a3a; color: #fff; }
+
+#pip-body {
+  position: relative;
+  height: 155px;
+  background: #000;
+  overflow: hidden;
+}
+
+@media (max-width: 479px) {
+  #pip-body { height: 110px; }
+}
+
+/* Scanline overlay on PiP */
+#pip-body::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.12) 2px,
+    rgba(0,0,0,0.12) 4px
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* ── Static noise canvas ── */
+#pip-noise {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+}
+
+/* ── Flicker transition ── */
+@keyframes pip-flicker {
+  0%   { opacity:1; filter:brightness(2.5); }
+  8%   { opacity:0; }
+  16%  { opacity:1; filter:brightness(1); }
+  24%  { opacity:0.15; }
+  33%  { opacity:1; filter:brightness(2); }
+  47%  { opacity:0; }
+  56%  { opacity:0.8; }
+  68%  { opacity:0; filter:brightness(0.4); }
+  80%  { opacity:1; filter:brightness(1.5); }
+  90%  { opacity:0; }
+  100% { opacity:1; filter:brightness(1); }
+}
+
+.pip-flickering {
+  animation: pip-flicker 0.75s steps(1, end) forwards;
+}
+
+
+/* ── PiP broadcast content ── */
+#pip-broadcast {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: #000;
+  overflow: hidden;
+  padding: 10px 12px;
+  z-index: 3;
+}
+
+.pb-logo {
+  font-family: var(--crt);
+  font-size: 12px;
+  color: #888;
+  letter-spacing: 3px;
+  margin-bottom: 4px;
+  text-align: center;
+}
+
+.pb-agency {
+  font-family: var(--crt);
+  font-size: 16px;
+  color: #fff;
+  text-align: center;
+  line-height: 1.2;
+  margin-bottom: 8px;
+}
+
+.pb-divider {
+  height: 1px;
+  background: #c02b22;
+  margin: 6px 0;
+}
+
+.pb-message {
+  font-family: var(--crt);
+  font-size: 12px;
+  color: #ccc;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.pb-goodbye {
+  font-family: var(--crt);
+  font-size: 22px;
+  color: #e03030;
+  text-align: center;
+  margin-top: 8px;
+  animation: blink 2s step-end infinite;
+  text-shadow: 0 0 10px rgba(224,48,48,0.6);
+}
+
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* ── PiP chyron ── */
+.pb-chyron-wrap {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  background: #c02b22;
+  overflow: hidden;
+  height: 18px;
+  display: flex;
+  align-items: center;
+}
+
+.pb-chyron-inner {
+  display: inline-block;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: #fff;
+  letter-spacing: 0.5px;
+  animation: chyron 55s linear infinite;
+}
+
+@keyframes chyron { from{transform:translateX(240px)} to{transform:translateX(-100%)} }
+
+/* ══ MAIN CONTENT ══ */
+#main {
+  display: none;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 20px 16px 80px;
+}
+
+/* ── Government header ── */
+header {
+  background: linear-gradient(to right, var(--navy-dk), var(--navy-lt));
+  color: #fff;
+  padding: 16px 24px;
+  margin-bottom: 3px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.hdr-seal {
+  font-size: 40px;
+  line-height: 1;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.hdr-text { flex: 1; }
+
+.hdr-dept {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.65);
+  margin-bottom: 2px;
+}
+
+.hdr-agency {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  line-height: 1.2;
+}
+
+.hdr-sub {
+  font-size: 12px;
+  color: rgba(255,255,255,0.7);
+  margin-top: 2px;
+}
+
+.hdr-badge {
+  background: var(--red);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  padding: 4px 10px;
+  text-transform: uppercase;
+  align-self: flex-start;
+  animation: blink 1.8s step-end infinite;
+  white-space: nowrap;
+}
+
+.hdr-meta {
+  background: var(--navy-dk);
+  color: rgba(255,255,255,0.5);
+  font-size: 11px;
+  font-family: var(--mono);
+  padding: 6px 24px;
+  margin-bottom: 16px;
+  letter-spacing: 0.5px;
+}
+
+.hdr-meta span { color: rgba(255,255,255,0.8); }
+
+/* ── Alert banner (NWS warning style) ── */
+.alert-banner {
+  background: var(--red);
+  color: #fff;
+  padding: 12px 20px;
+  margin-bottom: 12px;
+  border-left: 6px solid #7a1008;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.alert-icon {
+  font-size: 22px;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.alert-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.alert-body { font-size: 13px; line-height: 1.65; opacity: 0.95; }
+
+/* ── Section cards ── */
+.sec {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--blue);
+  padding: 20px 22px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+.sec.hidden { display: none; }
+.sec.alert-sec { border-top-color: var(--red); }
+.sec.warn-sec  { border-top-color: var(--amber); }
+
+.sec-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--blue);
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sec-title.red   { color: var(--red); }
+.sec-title.amber { color: var(--amber); }
+
+/* ── Typography ── */
+h2 { font-size: 17px; font-weight: 700; color: var(--navy); margin: 18px 0 6px; }
+h3 { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text2); margin: 14px 0 6px; }
+
+p  { margin-bottom: 10px; font-size: 14px; line-height: 1.7; color: var(--text); }
+.dim  { color: var(--text3); font-size: 12px; }
+.hi   { color: var(--blue); font-weight: 600; }
+.err  { color: var(--red); font-weight: 600; }
+em    { color: var(--amber); font-style: normal; font-weight: 600; }
+strong { color: var(--navy); }
+
+/* ── Timeline ── */
+.tl-entry {
+  border-left: 3px solid var(--blue-lt);
+  padding: 10px 16px;
+  margin-bottom: 10px;
+  background: var(--surface2);
+}
+
+.tl-year {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--red);
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+
+/* ── Tables ── */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 12px 0;
+}
+
+.data-table th {
+  background: var(--navy);
+  color: rgba(255,255,255,0.9);
+  text-align: left;
+  padding: 8px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.data-table tr:nth-child(even) td { background: var(--surface2); }
+.data-table tr:hover td { background: var(--blue-lt); }
+.pw-off { color: var(--red); font-weight: 600; }
+.pw-on  { color: var(--success); font-weight: 600; }
+
+/* ── Buttons ── */
+.btn {
+  display: inline-block;
+  padding: 9px 18px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  border: 1px solid;
+  transition: all 0.12s;
+  background: none;
+  text-decoration: none;
+}
+
+.btn-navy { color: #fff; background: var(--navy); border-color: var(--navy-dk); }
+.btn-navy:hover { background: var(--navy-lt); }
+.btn-red  { color: #fff; background: var(--red); border-color: #7a1008; }
+.btn-red:hover { background: #8a1e15; }
+.btn-amber { color: #fff; background: var(--amber); border-color: #7a3d00; }
+.btn-amber:hover { background: #7a3d00; }
+.btn-success { color: #fff; background: var(--success); border-color: #0f3d22; }
+.btn-success:hover { background: #0f3d22; }
+.btn-outline { color: var(--navy); background: #fff; border-color: var(--border-dk); }
+.btn-outline:hover { background: var(--blue-lt); }
+
+.btn-block { display: block; width: 100%; text-align: center; padding: 11px; margin-top: 12px; font-size: 14px; }
+
+/* ── Status bars ── */
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--success-lt);
+  border: 1px solid #a0d0b0;
+  border-left: 4px solid var(--success);
+  padding: 9px 14px;
+  margin: 10px 0;
+  font-size: 13px;
+  color: var(--success);
+  font-weight: 600;
+}
+
+.status-bar.warning {
+  background: var(--amber-lt);
+  border-color: #f0c080;
+  border-left-color: var(--amber);
+  color: var(--amber);
+}
+
+/* ── Code tally ── */
+#code-tally {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding: 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+}
+
+.t-slot {
+  width: 52px;
+  height: 42px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text3);
+  background: #fff;
+}
+
+.t-slot.filled {
+  border-color: var(--success);
+  color: var(--success);
+  background: var(--success-lt);
+  font-weight: 700;
+}
+
+/* ── Clue box ── */
+.clue-box {
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--navy);
+  background: var(--surface2);
+  padding: 14px 16px;
+  margin: 12px 0;
+}
+
+.clue-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--navy);
+  margin-bottom: 6px;
+}
+
+.clue-txt { font-size: 14px; color: var(--text); line-height: 1.75; }
+
+/* ── Result cards ── */
+.result-card {
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--red);
+  background: var(--surface);
+  padding: 16px;
+  margin: 12px 0;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+
+.rc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rc-name { font-size: 16px; font-weight: 700; color: var(--navy); }
+.rc-id { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+
+.rc-status {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--red);
+  margin-bottom: 8px;
+}
+
+.rc-row {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 4px;
+  color: var(--text2);
+}
+
+.rc-row strong {
+  color: var(--text3);
+  font-weight: 600;
+  min-width: 200px;
+  flex-shrink: 0;
+}
+
+.rc-row span { color: var(--text); font-family: var(--mono); font-size: 12px; }
+
+.rc-finding {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--amber-lt);
+  border-left: 3px solid var(--amber);
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.7;
+}
+
+.rc-finding-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin-bottom: 4px;
+}
+
+/* ── Name input ── */
+.name-wrap { display: flex; gap: 8px; margin: 12px 0; }
+.name-inp {
+  flex: 1;
+  border: 1px solid var(--border-dk);
+  background: #fff;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  padding: 9px 12px;
+  outline: none;
+}
+
+.name-inp:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(32,96,176,0.12); }
+.name-inp::placeholder { color: var(--text3); }
+
+/* ── Restricted zones ── */
+.res-zone {
+  background: var(--red-lt);
+  border: 1px solid #f0b0ac;
+  border-left: 4px solid var(--red);
+  padding: 10px 14px;
+  margin: 8px 0;
+}
+
+.res-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--red);
+  margin-bottom: 3px;
+}
+
+.res-txt { font-size: 13px; color: var(--text2); line-height: 1.65; }
+
+/* ── Triage sort list ── */
+.sort-list { list-style: none; margin: 12px 0; }
+
+.sort-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff;
+  border: 1px solid var(--border);
+  padding: 10px 12px;
+  margin-bottom: 4px;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  transition: box-shadow 0.1s, background 0.1s;
+  font-size: 14px;
+}
+
+.sort-item:hover { background: var(--blue-lt); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+.sort-item.sortable-ghost { opacity: 0.3; }
+.sort-item.sortable-chosen { background: var(--blue-lt); box-shadow: 0 4px 12px rgba(0,0,0,0.12); cursor: grabbing; }
+
+.sort-rank {
+  width: 24px; height: 24px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 2px;
+}
+
+.sort-handle { color: var(--text3); font-size: 18px; flex-shrink: 0; }
+.sort-name { flex: 1; font-weight: 600; color: var(--navy); }
+
+/* ── Confirm box ── */
+.confirm-box {
+  border: 2px solid var(--amber);
+  background: var(--amber-lt);
+  padding: 18px 20px;
+  margin: 14px 0;
+}
+
+.confirm-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin-bottom: 10px;
+}
+
+.confirm-btns { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+/* ── Logic puzzle ── */
+.puz-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 14px 0;
+}
+
+@media(max-width: 480px) { .puz-grid { grid-template-columns: 1fr; } }
+
+.puz-group { display: flex; flex-direction: column; gap: 4px; }
+.puz-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.puz-sel {
+  background: #fff;
+  border: 1px solid var(--border-dk);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  padding: 8px 10px;
+  outline: none;
+  width: 100%;
+}
+
+.puz-sel:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(32,96,176,0.12); }
+
+/* ── Info / danger boxes ── */
+.info-box {
+  border: 1px solid #a0bcda;
+  border-left: 4px solid var(--blue);
+  background: var(--blue-lt);
+  padding: 12px 16px;
+  margin: 12px 0;
+}
+
+.danger-box {
+  border: 1px solid #f0b0ac;
+  border-left: 4px solid var(--red);
+  background: var(--red-lt);
+  padding: 12px 16px;
+  margin: 12px 0;
+}
+
+/* ── Keypad modal ── */
+#keypad-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 18, 40, 0.75);
+  z-index: 8000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(2px);
+}
+
+#keypad-modal.hidden { display: none; }
+
+.kp-box {
+  background: var(--surface);
+  border: 1px solid var(--border-dk);
+  padding: 24px;
+  width: min(320px, 90vw);
+  box-shadow: 0 8px 40px rgba(0,0,0,0.25);
+}
+
+.kp-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--navy);
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.kp-display {
+  background: var(--navy-dk);
+  border: 1px solid var(--border-dk);
+  padding: 12px 16px;
+  font-family: var(--mono);
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: 14px;
+  color: #fff;
+  text-align: center;
+  margin-bottom: 16px;
+  min-height: 62px;
+}
+
+.kp-display.shake {
+  border-color: var(--red);
+  animation: shake 0.3s;
+}
+
+@keyframes shake {
+  0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)}
+}
+
+.kp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.kp-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 20px;
+  font-weight: 600;
+  padding: 14px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.1s;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.kp-btn:hover  { background: var(--blue-lt); border-color: var(--blue); }
+.kp-btn:active { background: var(--blue-lt); transform: scale(0.96); }
+
+.kp-enter { background: var(--navy); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: 1px; border-color: var(--navy-dk); }
+.kp-enter:hover { background: var(--navy-lt); }
+.kp-cancel { background: #fff; color: var(--text2); font-size: 12px; border-color: var(--border); width: 100%; margin-top: 4px; padding: 10px; }
+.kp-cancel:hover { background: var(--surface2); }
+.kp-err { font-size: 12px; color: var(--red); text-align: center; margin-top: 6px; min-height: 18px; font-weight: 600; }
+
+/* ── Colonization timeline (inside result cards) ── */
+.rc-col-block {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--red-lt);
+  border: 1px solid #f0b0ac;
+}
+
+.rc-col-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+
+.rc-col-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--red);
+}
+
+.rc-col-pct {
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--red);
+}
+
+.rc-col-track {
+  height: 8px;
+  background: rgba(0,0,0,0.08);
+  border: 1px solid #f0b0ac;
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+
+.rc-col-fill {
+  height: 100%;
+  background: var(--red);
+  transition: width 0.6s ease;
+}
+
+.rc-col-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.rc-col-time {
+  font-size: 12px;
+  color: var(--red);
+  font-weight: 600;
+}
+
+.rc-col-projected {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text3);
+}
+
+
+/* ── Expand toggle ── */
+.expand-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--red);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px 0;
+  margin-top: 4px;
+}
+.expand-toggle:hover { text-decoration: underline; }
+
+/* ── Breadcrumb ── */
+nav#breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.bc-step {
+  font-family: var(--sans); font-size: 11px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase;
+  padding: 6px 14px; border: 1px solid var(--border);
+  background: none; color: var(--text3); cursor: default;
+}
+.bc-step.bc-visited { color: var(--navy); border-color: var(--navy); cursor: pointer; background: var(--blue-lt); }
+.bc-step.bc-visited:hover { background: #ccd9f0; }
+.bc-step.bc-active  { color: #fff; background: var(--navy); border-color: var(--navy-dk); cursor: default; }
+.bc-sep { color: var(--border-dk); font-size: 14px; user-select:none; }
+
+/* ── Back button ── */
+.back-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: var(--sans); font-size: 13px; font-weight: 600;
+  color: var(--text2); background: none; border: none;
+  cursor: pointer; padding: 0; margin-bottom: 14px;
+}
+.back-btn:hover { color: var(--navy); }
+
+/* ── Inline code entry ── */
+.code-entry-card {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-left: 4px solid var(--navy); padding: 18px 20px; margin: 12px 0;
+}
+.code-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.code-inp {
+  font-family: var(--mono); font-size: 30px; font-weight: 500;
+  width: 90px; text-align: center; letter-spacing: 8px;
+  border: 2px solid var(--navy); background: var(--navy-dk);
+  color: #fff; padding: 8px 6px; outline: none;
+}
+.code-inp:focus { border-color: var(--blue); }
+.code-inp.shake { animation: kshake 0.35s; }
+@keyframes kshake { 0%,100%{transform:translateX(0)} 30%{transform:translateX(-8px)} 70%{transform:translateX(8px)} }
+.code-inp-err { color: var(--red); font-size: 13px; min-height:18px; margin-top:6px; font-weight:600; }
+
+/* ── Sector log ── */
+.log-entry { margin: 10px 0; animation: log-appear 0.3s ease; }
+@keyframes log-appear { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+.log-confirmed {
+  background: var(--success-lt); border: 1px solid #a0d0b0;
+  border-left: 4px solid var(--success); padding: 8px 14px;
+  font-size: 13px; font-weight: 700; color: var(--success); margin-bottom: 6px;
+}
+.log-directive {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-left: 4px solid var(--navy); padding: 12px 16px;
+  font-size: 14px; color: var(--text); line-height: 1.75; margin-bottom: 4px;
+}
+.log-note {
+  font-size: 13px; color: var(--amber); font-weight: 600;
+  padding: 8px 14px; background: var(--amber-lt);
+  border: 1px solid #e8c07a; border-left: 4px solid var(--amber); margin-bottom: 6px;
+}
+
+.flash { animation: flash-a 0.5s; }
+@keyframes flash-a { 0%{background: #dce9f8} 100%{background: var(--surface)} }
+
+/* ── Mobile ── */
+@media(max-width:520px) {
+  #main { padding: 10px 8px 80px; }
+  header { flex-wrap: wrap; gap: 10px; padding: 12px 14px; }
+  .hdr-agency { font-size: 16px; }
+  .hdr-badge { font-size: 9px; }
+  .rc-row strong { min-width: 140px; }
+}
+  </style>
+</head>
+<body>
+
+<!-- ══ FULLSCREEN LOADING OVERLAY ══ -->
+<div id="loading-overlay">
+  <div id="ol-lines"></div>
+  <div id="bar-wrap"><div id="bar-fill"></div></div>
+  <div id="bar-pct">0%</div>
+</div>
+
+<!-- ══ PIP TV SCREEN ══ -->
+<div id="pip-tv">
+  <div id="pip-topbar">
+    <span class="pip-label"><span class="pip-dot"></span>LIVE — SECTOR 7 FEED</span>
+    <div class="pip-ctrl">
+      <button class="pip-btn" id="pip-min-btn" title="Minimize" onclick="pipToggle()">—</button>
+    </div>
+  </div>
+  <div id="pip-body">
+    <!-- Static noise -->
+    <canvas id="pip-noise"></canvas>
+    <!-- Broadcast -->
+    <div id="pip-broadcast">
+      <div class="pb-logo">★ U.S. GOVT — EBS ★</div>
+      <div class="pb-agency">FEMA / CDC<br>SECTOR 7</div>
+      <div class="pb-divider"></div>
+      <div class="pb-message">To civilians of Sector 7 —<br>Bainbridge Island:<br><br>You have completed<br>your protocols.<br><br>Find your people.<br>Find your shelter.<br>Find your antidote.</div>
+      <div class="pb-goodbye">GOODBYE.</div>
+      <div class="pb-chyron-wrap">
+        <div class="pb-chyron-inner">
+          SPORE COUNT: CRITICAL &nbsp;///&nbsp; FERRIES SUSPENDED &nbsp;///&nbsp; SEATTLE UNINHABITABLE &nbsp;///&nbsp; ARBOREAL INCIDENTS +340% &nbsp;///&nbsp; CDC TEAMS RECALLED &nbsp;///&nbsp; BLAKELY HARBOR UNEXPLAINED &nbsp;///&nbsp; THIS IS OUR FINAL TRANSMISSION &nbsp;///&nbsp;
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MAIN CONTENT ══ -->
+<div id="main">
+
+  <!-- GOVERNMENT HEADER -->
+  <header>
+    <div class="hdr-seal">🛡️</div>
+    <div class="hdr-text">
+      <div class="hdr-dept">U.S. Department of Health &amp; Human Services · FEMA</div>
+      <div class="hdr-agency">Centers for Disease Control and Prevention</div>
+      <div class="hdr-sub">Federal Emergency Management Agency · Joint Emergency Operations</div>
+    </div>
+    <div class="hdr-badge">⚠ Emergency Alert</div>
+  </header>
+  <div class="hdr-meta">
+    Sector 7 — Bainbridge Island, WA &nbsp;|&nbsp; Issued: March 14, 2126 &nbsp;|&nbsp; Classification: <span>LEVEL 4 — BIOLOGICAL</span> &nbsp;|&nbsp; Status: <span style="color:#ff8a80;">ACTIVE</span> &nbsp;|&nbsp; <a href="?reset" style="color:var(--text3);font-size:10px;text-decoration:none;opacity:0.4" title="Reset session">↺ reset</a> &nbsp;<a href="#" onclick="triggerResults();return false;" style="color:var(--text3);font-size:10px;text-decoration:none;opacity:0.4;padding:4px 2px" title="Release results">▶ results</a>
+  </div>
+
+  <!-- ALERT BANNER -->
+  <div class="alert-banner">
+    <div class="alert-icon">⚠</div>
+    <div>
+      <div class="alert-title">Biological Emergency — Cordyceps Variabilis — Airborne Confirmed</div>
+      <div class="alert-body">This is not a drill. A Class 4 cordyceps outbreak has been confirmed in your sector. Your power outage is a direct result of cordyceps biofilm compromising the Bainbridge Island municipal grid. Remain calm. Follow all protocols on this page in order. Deviation endangers you and others in your sector. Protocols were last reviewed March 3, 2126. Several of the reviewers have since become unavailable.</div>
+    </div>
+  </div>
+
+  <nav id="breadcrumb">
+    <button class="bc-step bc-active" id="bc-0" onclick="showScreen(0)">1 — Situation</button>
+    <span class="bc-sep">›</span>
+    <button class="bc-step" id="bc-1" disabled>2 — Testing</button>
+    <span class="bc-sep">›</span>
+    <button class="bc-step" id="bc-2" disabled>3 — Protocol</button>
+  </nav>
+
+  <div id="screen-0-content">
+
+  <!-- WHAT IS HAPPENING -->
+  <div class="sec alert-sec">
+    <div class="sec-title red">Situation Report — Event Timeline</div>
+    <p>A cascade of compounding failures beginning in 2089 has led to the current emergency. Cordyceps variabilis has gone airborne in Sector 7. A Class 9 seismic event is 94% probable within 48 hours. The window for action is narrow.</p>
+    <button class="expand-toggle" id="history-toggle" onclick="toggleHistory()">
+      <span id="history-arrow">▶</span>&nbsp; Read Full Situation Report
+    </button>
+
+    <div id="history-detail" style="display:none;margin-top:16px">
+      <p class="dim" style="margin-bottom:14px">Some details have been omitted for brevity. Others have been omitted because they were worse.</p>
+
+      <div class="tl-entry">
+        <div class="tl-year">2089 — Third World War</div>
+        <p>World War III broke out following prolonged political instability. For nearly a decade, critical climate infrastructure was neglected, environmental protections suspended, and emissions went unregulated. The late President Donald J. Trump, widely regarded by historians as a primary architect of the conditions leading to the war, died in 2094 at the age of 148. He maintained until the end that the 2088 election had been stolen.</p>
+      </div>
+      <div class="tl-entry">
+        <div class="tl-year">2094 — AI Displacement</div>
+        <p>Automated systems replaced an estimated 74% of the global workforce during the war years. Economic instability and social collapse followed in many regions. Among the final human roles to be automated were therapist, kindergarten teacher, and — in a development that surprised no one — politician.</p>
+      </div>
+      <div class="tl-entry">
+        <div class="tl-year">2098 — Climate Threshold Breached</div>
+        <p>Scientists confirmed global average temperatures had risen <strong>42°F above pre-industrial levels</strong> — a long-identified point of no return. Crop failures, mass extinction events, and coastal flooding became permanent conditions.</p>
+      </div>
+      <div class="tl-entry">
+        <div class="tl-year">2101 — Great Seismic Events</div>
+        <p>Catastrophic earthquakes struck multiple continents from 2101–2109. Deep-crust sensor arrays can now predict seismic activity 72 hours in advance. Current models indicate a <span class="err">94% probability of a Class 9 seismic event in the Pacific Northwest within 48 hours.</span> This is not a reason to panic. This is a reason to act. (CDC acknowledges the distinction may feel academic at this moment.)</p>
+      </div>
+      <div class="tl-entry">
+        <div class="tl-year">2119–2126 — Cordyceps Adaptation</div>
+        <p>Cordyceps fungi were harmless to humans for centuries — our body temperature of 98.6°F was too warm for the fungus to survive. Rising global temperatures changed that. In 2119, CDC confirmed a strain capable of surviving at human body temperature. <span class="err">In 2126, that strain went airborne.</span> Your power outage is a direct result of infected plant workers who could not be contained in time.</p>
+      </div>
+
+      <div class="danger-box" style="text-align:center;margin-top:14px;">
+        <p style="font-weight:700;font-size:15px;color:var(--red);margin-bottom:4px;">YOU ARE HERE.</p>
+        <p style="margin-bottom:0;">The window for action is narrow. <strong>What you do in the next hour matters.</strong></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTOR MAP -->
+  <div class="sec warn-sec">
+    <div class="sec-title amber">Sector Access Restrictions — Bainbridge Island Residential Node</div>
+    <p>Field agents have surveyed your immediate residential sector. <span class="err">Do not enter restricted zones under any circumstances.</span></p>
+    <h3>Authorized Zones</h3>
+    <p>1st Floor Residential &nbsp;·&nbsp; Front Porch &nbsp;·&nbsp; Upper Floor Residential &nbsp;·&nbsp; Chicken Enclosure (Northwest) &nbsp;·&nbsp; Fruit Orchard (Northeast) &nbsp;·&nbsp; Secondary Residential Structure (Garage)</p>
+    <h3>Restricted Zones</h3>
+    <div class="res-zone"><div class="res-lbl">⛔ Sector B2 — Basement</div><div class="res-txt">Structural compromise following seismic activity. Entry prohibited per Emergency Code 14-F. CDC cannot guarantee recovery of personnel. (CDC's structural assessment was conducted via a 12-second visual inspection through a closed door.)</div></div>
+    <div class="res-zone"><div class="res-lbl">⛔ Sector W9 — Woods South of Pond</div><div class="res-txt">Primary cordyceps vector. Spore density: CRITICAL. Field agents who entered this sector on 03/12/2126 have not been recovered. Their personal effects have been catalogued. Their Spotify playlists have been archived per the Fallen Agent Digital Continuity Act of 2119.</div></div>
+    <div class="res-zone"><div class="res-lbl">⛔ Sector R1 — Road</div><div class="res-txt">Active civilian exposure corridor. Unauthorized exposure voids antidote eligibility. This policy was authored by the CDC Legal department and has not been reviewed by the CDC Science department.</div></div>
+  </div>
+
+  <!-- TESTING -->
+  <div class="sec alert-sec" id="s-testing">
+    <div class="sec-title red">CDC Protocol 3.1 — Mandatory Cordyceps Screening</div>
+    <p>Due to confirmed airborne spore activity, <strong>all civilians must be tested immediately.</strong> Saliva-based field testing kits have been pre-positioned in your sector.</p>
+    <h3>Instructions</h3>
+    <ol style="padding-left:20px;font-size:14px;line-height:2.2;color:var(--text)">
+      <li>Locate the saliva swab testing station in your immediate area</li>
+      <li>Each civilian swabs their own sample — do not share swabs</li>
+      <li>Label your petri dish clearly with your full name</li>
+      <li>Submit your dish to the supervising field agent for analysis</li>
+      <li>Wait for results — do not leave the testing area</li>
+      <li style="color:var(--text3);font-size:13px">Do not ask what happened to the previous group of civilians who used this testing station. This falls under Protocol 9 (Information Restricted for Civilian Wellbeing).</li>
+    </ol>
+    <button class="btn btn-red btn-block" id="btn-swab" onclick="submitSwab()">Begin Cordyceps Testing Protocol</button>
+  </div>
+
+  <!-- AWAITING -->
+  </div><!-- /screen-0-content -->
+
+  <div id="screen-1-content" style="display:none">
+  <button class="back-btn" onclick="showScreen(0)">← Situation</button>
+
+  <div class="sec hidden" id="s-awaiting">
+    <div class="sec-title amber">Analysis In Progress</div>
+    <div class="status-bar warning">⏳ &nbsp;Samples received — cross-referencing Sector 7 strain database. Stand by.</div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="sec alert-sec hidden" id="s-results">
+    <div class="sec-title red">Test Results — Sector 7</div>
+    <div class="danger-box"><p style="font-weight:700;color:var(--red);font-size:15px;margin-bottom:4px;">ALL CIVILIANS IN YOUR SECTOR HAVE TESTED POSITIVE.</p><p class="dim" style="margin-bottom:0">This determination was made using peer-reviewed methodology. One peer. She was very confident.</p></div>
+    <p style="margin-top:10px;">Each civilian must register their infection with the CDC national database. Enter your name below.</p>
+    <div id="result-cards"></div>
+    <div id="name-input-area">
+      <div class="name-wrap">
+        <input type="text" class="name-inp" id="name-inp" placeholder="Enter your full name..." autocomplete="off" autocorrect="off" spellcheck="false" />
+        <button class="btn btn-red" onclick="submitName()">Register</button>
+      </div>
+      <p id="name-error" class="dim" style="color:var(--red);min-height:18px;margin-top:4px"></p>
+      <p class="dim">Enter each civilian's name one at a time.</p>
+    </div>
+    <button class="btn btn-navy btn-block hidden" id="btn-antidote" onclick="showScreen(2)">All Civilians Registered — Proceed to Antidote Protocol →</button>
+  </div>
+
+  <!-- ANTIDOTE -->
+  </div><!-- /screen-1-content -->
+
+  <div id="screen-2-content" style="display:none">
+  <button class="back-btn" onclick="showScreen(1)">← Testing</button>
+
+  <div class="sec hidden" id="s-antidote">
+    <div class="sec-title">CDC Protocol 7.4 — Fungicidal Compound 7 Recovery</div>
+    <p><em>Good news:</em> A cache of CDC-developed Fungicidal Compound 7 — the only known treatment for <em>Cordyceps variabilis</em> — has been pre-positioned in your sector. <span class="err">Bad news: you have to find it.</span> This approach was chosen over simply disclosing the cache location because field agents felt the physical activity would be good for morale. We have since reconsidered this assessment but it is too late to change it.</p>
+    <p>Field agents conducted a silent sweep of your residential sector 14 days ago, mapping cordyceps biofilm patterns. Containment codes were stenciled in UV-reactive tracer compound on surfaces where activity was detected. These codes correspond to your antidote recovery sequence. <strong>All codes must be located before the cache can be unlocked.</strong></p>
+    <h3>Step 1 — Locate the UV Beacon</h3>
+    <p>A CDC field device has been pre-positioned in your immediate area. It detects cordyceps biofilm under UV light.</p>
+    <p class="dim">Hint: Field agents typically leave equipment on the nearest flat surface upon entry, unless Agent Kowalski was on rotation, in which case it has been filed in the wrong category and cannot be located.</p>
+    <button class="btn btn-navy btn-block" onclick="uvFound()">✓ UV Beacon Located — Begin Sweep</button>
+  </div>
+
+  <!-- SECTOR CHAIN -->
+  <div class="sec hidden" id="s-sectors">
+    <div class="sec-title">Sector Sweep — UV Survey Protocol</div>
+    <p class="dim" style="margin-bottom:14px">Codes are stenciled in UV-reactive tracer compound. They glow pale yellow-green under the UV beacon. Enter each code as you find it.</p>
+
+    <div id="code-tally" style="margin-bottom:20px">
+      <div class="t-slot" id="t0">—</div>
+      <div class="t-slot" id="t1">—</div>
+      <div class="t-slot" id="t2">—</div>
+      <div class="t-slot" id="t3">—</div>
+      <div class="t-slot" id="t4">—</div>
+      <div class="t-slot" id="t5">—</div>
+    </div>
+
+    <!-- Confirmed sectors + challenges accumulate here -->
+    <div id="sector-log"></div>
+
+    <!-- Active step: code entry OR challenge -->
+    <div id="active-step"></div>
+
+    <!-- Triage challenge (hidden until needed) -->
+    <div id="triage-section" class="hidden">
+      <h3>CDC Protocol 8.1 — Sector Triage Assessment</h3>
+      <p>Before field agents can disclose the location of the UV-marked sample container, your team must complete a mandatory triage assessment. Using the data below, arrange the six Bainbridge Island neighborhoods in order of <strong>highest to lowest priority</strong> for CDC resource allocation. Debate your reasoning.</p>
+      <div style="overflow-x:auto">
+        <table class="data-table">
+          <thead><tr><th>Neighborhood</th><th>Infected</th><th>Dead</th><th>Missing</th><th>Power</th><th>Income</th><th>% Insured</th><th>Arboreal (24hr)</th></tr></thead>
+          <tbody>
+            <tr><td>Battle Point</td><td>847</td><td>23</td><td>156</td><td class="pw-off">OFF</td><td>$187,000</td><td>94%</td><td>12</td></tr>
+            <tr><td>Murden Cove</td><td>234</td><td>67</td><td>12</td><td class="pw-on">ON</td><td>$43,000</td><td>31%</td><td>3</td></tr>
+            <tr><td>Crystal Springs</td><td>1,203</td><td>8</td><td>89</td><td class="pw-on">ON</td><td>$212,000</td><td>98%</td><td>47</td></tr>
+            <tr><td>Blakely Harbor</td><td>89</td><td>89</td><td>89</td><td class="pw-off">OFF</td><td>$78,000</td><td>67%</td><td>0</td></tr>
+            <tr><td>South Beach</td><td>445</td><td>112</td><td>34</td><td class="pw-off">OFF</td><td>$31,000</td><td>18%</td><td>8</td></tr>
+            <tr><td>Manzanita</td><td>678</td><td>45</td><td>267</td><td class="pw-on">ON</td><td>$156,000</td><td>88%</td><td>31</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="dim" style="margin-top:6px;margin-bottom:14px">† Blakely Harbor figures reflect conditions as of 06:00 on 03/14. All three figures had changed by 06:18. CDC has stopped trying to find out.</p>
+
+      <p><strong>Drag to arrange (1 = highest priority):</strong></p>
+      <p class="dim" style="margin-top:-6px">Note: CDC does not adjudicate triage disputes. CDC does, however, reserve the right to judge.</p>
+      <ul class="sort-list" id="sort-list">
+        <li class="sort-item" data-id="Battle Point">   <div class="sort-rank">1</div><div class="sort-handle">⠿</div><div class="sort-name">Battle Point</div></li>
+        <li class="sort-item" data-id="Murden Cove">    <div class="sort-rank">2</div><div class="sort-handle">⠿</div><div class="sort-name">Murden Cove</div></li>
+        <li class="sort-item" data-id="Crystal Springs"> <div class="sort-rank">3</div><div class="sort-handle">⠿</div><div class="sort-name">Crystal Springs</div></li>
+        <li class="sort-item" data-id="Blakely Harbor">  <div class="sort-rank">4</div><div class="sort-handle">⠿</div><div class="sort-name">Blakely Harbor</div></li>
+        <li class="sort-item" data-id="South Beach">     <div class="sort-rank">5</div><div class="sort-handle">⠿</div><div class="sort-name">South Beach</div></li>
+        <li class="sort-item" data-id="Manzanita">       <div class="sort-rank">6</div><div class="sort-handle">⠿</div><div class="sort-name">Manzanita</div></li>
+      </ul>
+      <button class="btn btn-amber btn-block" onclick="submitTriage()">Submit Triage Assessment</button>
+      <div class="confirm-box hidden" id="triage-confirm">
+        <div class="confirm-title">⚠ Confirm Triage Assessment</div>
+        <p>CDC field agents will allocate resources accordingly. <span class="err">This cannot be reversed.</span></p>
+        <div id="triage-order-display" style="margin:10px 0;font-size:14px;color:var(--text);line-height:1.9"></div>
+        <div class="confirm-btns">
+          <button class="btn btn-amber" onclick="confirmTriage()">Confirm</button>
+          <button class="btn btn-outline" onclick="cancelTriage()">Revise</button>
+        </div>
+      </div>
+    </div><!-- /triage-section -->
+
+    <!-- Logic puzzle (hidden until needed) -->
+    <div id="puzzle-section" class="hidden">
+      <div class="danger-box"><p style="font-size:14px;margin-bottom:0"><strong>CDC Field Security Protocol:</strong> Identity verification required before classified location data can be released. Complete the field assessment below.</p></div>
+      <h3>Sector Infection Sequence — Field Assessment</h3>
+      <p>Six Bainbridge Island sectors reported outbreaks on the same day. Determine the exact order. <strong>All six must be correct.</strong></p>
+      <div style="background:var(--surface2);border:1px solid var(--border);padding:14px;margin:12px 0">
+        <p style="font-size:11px;font-weight:700;letter-spacing:1px;color:var(--navy);margin-bottom:8px;text-transform:uppercase">Field Agent Reports:</p>
+        <ol style="padding-left:20px;font-size:13px;line-height:2.3;color:var(--text)">
+          <li>Sector Rolling Bay infected before Sector Winslow, but after Sector Port Madison.</li>
+          <li>Sector Fort Ward was not first or last infected.</li>
+          <li>Sector Lynnwood Lakely was infected exactly two positions after Sector Fort Ward.</li>
+          <li>Sector Wing Point was infected immediately before Sector Port Madison.</li>
+          <li>Sector Lynnwood Lakely was not infected fourth.</li>
+          <li>Sector Winslow was infected sometime after Sector Lynnwood Lakely.</li>
+          <li>Sector Fort Ward was infected sometime before Sector Rolling Bay.</li>
+          <li>Sector Wing Point was not infected third.</li>
+        </ol>
+        <p class="dim" style="margin-top:10px">* Field Agent Mendez has requested that Wing Point be listed first, as she grew up there. This note has been included per HR Directive 4.4(c). It should not influence your answer.</p>
+      </div>
+      <p style="font-size:14px;margin-bottom:8px">Enter the infection sequence (first to last):</p>
+      <div class="puz-grid">
+        <div class="puz-group"><div class="puz-lbl">1st Infected</div><select class="puz-sel" id="p1"><option value="">— Select —</option><option>Wing Point</option><option>Port Madison</option><option>Fort Ward</option><option>Rolling Bay</option><option>Lynnwood Lakely</option><option>Winslow</option></select></div>
+        <div class="puz-group"><div class="puz-lbl">2nd Infected</div><select class="puz-sel" id="p2"><option value="">— Select —</option><option>Wing Point</option><option>Port Madison</option><option>Fort Ward</option><option>Rolling Bay</option><option>Lynnwood Lakely</option><option>Winslow</option></select></div>
+        <div class="puz-group"><div class="puz-lbl">3rd Infected</div><select class="puz-sel" id="p3"><option value="">— Select —</option><option>Wing Point</option><option>Port Madison</option><option>Fort Ward</option><option>Rolling Bay</option><option>Lynnwood Lakely</option><option>Winslow</option></select></div>
+        <div class="puz-group"><div class="puz-lbl">4th Infected</div><select class="puz-sel" id="p4"><option value="">— Select —</option><option>Wing Point</option><option>Port Madison</option><option>Fort Ward</option><option>Rolling Bay</option><option>Lynnwood Lakely</option><option>Winslow</option></select></div>
+        <div class="puz-group"><div class="puz-lbl">5th Infected</div><select class="puz-sel" id="p5"><option value="">— Select —</option><option>Wing Point</option><option>Port Madison</option><option>Fort Ward</option><option>Rolling Bay</option><option>Lynnwood Lakely</option><option>Winslow</option></select></div>
+        <div class="puz-group"><div class="puz-lbl">6th Infected</div><select class="puz-sel" id="p6"><option value="">— Select —</option><option>Wing Point</option><option>Port Madison</option><option>Fort Ward</option><option>Rolling Bay</option><option>Lynnwood Lakely</option><option>Winslow</option></select></div>
+      </div>
+      <p class="err" id="puz-err" style="min-height:18px;margin-bottom:8px;font-size:13px"></p>
+      <button class="btn btn-amber btn-block" onclick="submitPuzzle()">Submit Infection Sequence</button>
+    </div><!-- /puzzle-section -->
+
+    <!-- Paper pass challenge (hidden until needed) -->
+    <div id="paper-section" class="hidden">
+      <div class="info-box">
+        <p style="font-size:14px;margin-bottom:4px"><strong>CDC Protocol 11.2 — Field Extraction Exercise</strong></p>
+        <p style="font-size:13px;margin-bottom:0">Before proceeding to the final sector, your team must demonstrate coordinated contamination response. Report to the ground floor immediately.</p>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);padding:14px;margin:12px 0">
+        <p style="font-size:14px;margin-bottom:8px">A cordyceps spore sample must be transferred to the containment unit without direct contact. Using only your CDC-issued transfer sheets, move the sample into the containment unit.</p>
+        <p class="dim">⚠ If the sample is dropped, one team member is declared re-infected and must complete the exercise with one hand behind their back. CDC acknowledges this has no scientific basis. It has been in the protocol since 2089 and no one has changed it.</p>
+      </div>
+      <button class="btn btn-success btn-block" onclick="paperPassDone()">✓ Challenge Complete — Proceed</button>
+    </div><!-- /paper-section -->
+
+    <!-- Completion -->
+    <div id="s-complete" class="hidden">
+      <div style="background:var(--success-lt);border:2px solid var(--success);padding:20px;text-align:center;margin:12px 0">
+        <p style="font-size:20px;font-weight:700;color:var(--success);margin-bottom:4px">✓ Sequence Complete</p>
+        <p style="font-family:var(--mono);font-size:14px;color:var(--success);letter-spacing:4px">07 — 11 — 14 — 17 — 03 — 21</p>
+      </div>
+      <p style="text-align:center;font-size:15px;color:var(--amber);font-weight:600">Antidote cache located. Look around you.</p>
+      <p class="dim" style="text-align:center">CDC congratulates you on your survival instincts. This outcome was not statistically anticipated.</p>
+    </div>
+
+  </div><!-- /s-sectors -->
+
+  </div><!-- /screen-2-content -->
+
+</div><!-- /main -->
+
+<script>
+
+// ══════════════════════════════════
+// RESET / ADMIN URL PARAMS
+// ══════════════════════════════════
+(function() {
+  const params = new URLSearchParams(window.location.search);
+  const sk = 'iris_cdc_v2_2126';
+  if (params.has('reset')) {
+    localStorage.removeItem(sk);
+    window.location.href = window.location.pathname;
+  }
+  if (params.has('results')) {
+    let st = {};
+    try { st = JSON.parse(localStorage.getItem(sk)) || {}; } catch(e) {}
+    st.swabDone = true; st.resultsDone = true;
+    localStorage.setItem(sk, JSON.stringify(st));
+    window.location.href = window.location.pathname;
+  }
+})();
+
+// ══════════════════════════════════
+// PATIENTS
+// ══════════════════════════════════
+const PATIENTS = {
+  breesa:    { id:'BREESA-BIW-2126-0012',    col:'71%', finding:"Unusually high spore concentration detected in patient's armpit. Field agents refused to collect secondary sample." },
+  lyra:      { id:'LYRA-BIW-2126-0034',      col:'65%', finding:"Biofilm detected in patient's belly button. Sample described by lab technicians as 'deeply upsetting.'" },
+  devereaux: { id:'DEVEREAUX-BIW-2126-0056', col:'69%', finding:"Fungal activity concentrated primarily in the left butt cheek. Right butt cheek unaffected. CDC does not know why." },
+  iris:      { id:'IRIS-BIW-2126-0047',      col:'67%', finding:"Colonization detected in nasal cavity. Sample volume exceeded expectations. CDC will not be elaborating further." },
+  keira:     { id:'KEIRA-BIW-2126-0078',     col:'73%', finding:"Patient's gas emissions have tested positive for cordyceps spores. CDC asks that you please warn others." },
+  eliana:    { id:'ELIANA-BIW-2126-0091',    col:'68%', finding:"Cordyceps has taken up residence in patient's esophagus — what field agents describe as 'biological warfare disguised as a burp.' Three agents filed formal complaints." },
+};
+PATIENTS['deveraux'] = PATIENTS['devereaux'];
+PATIENTS['devereux'] = PATIENTS['devereaux'];
+PATIENTS['elaina']   = PATIENTS['eliana'];
+
+function lookupPatient(raw) {
+  const k = raw.trim().toLowerCase().replace(/[^a-z]/g,'');
+  if (PATIENTS[k]) return { name: raw.trim(), ...PATIENTS[k] };
+  for (const [key, val] of Object.entries(PATIENTS)) {
+    if (typeof val !== 'object') continue;
+    if (k.includes(key) || key.includes(k)) return { name: raw.trim(), ...val };
+  }
+  return null;
+}
+
+// ══════════════════════════════════
+// STATE
+// ══════════════════════════════════
+const SK = 'iris_cdc_v2_2126';
+let ST = {};
+try { ST = JSON.parse(localStorage.getItem(SK)) || {}; } catch(e) {}
+function save() { try { localStorage.setItem(SK, JSON.stringify(ST)); } catch(e) {} }
+
+// ══════════════════════════════════
+// PIP TV
+// ══════════════════════════════════
+let pipMinimized = false;
+
+function pipToggle() {
+  pipMinimized = !pipMinimized;
+  document.getElementById('pip-tv').classList.toggle('minimized', pipMinimized);
+  document.getElementById('pip-min-btn').textContent = pipMinimized ? '□' : '—';
+}
+
+function pipShow() {
+  const tv   = document.getElementById('pip-tv');
+  const body = document.getElementById('pip-body');
+  tv.style.display = 'block';
+  body.classList.add('pip-flickering');
+  setTimeout(() => {
+    body.classList.remove('pip-flickering');
+    const canvas = document.getElementById('pip-noise');
+    canvas.style.display = 'block';
+    canvas.width  = body.offsetWidth;
+    canvas.height = body.offsetHeight;
+    startNoise(canvas);
+  }, 780);
+}
+
+function startNoise(canvas) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const img = ctx.createImageData(w, h);
+  let frame = 0;
+  function draw() {
+    frame++;
+    if (frame % 3 !== 0) { requestAnimationFrame(draw); return; }
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = Math.random() < 0.55 ? 15 + Math.random()*35 : 130 + Math.random()*125;
+      d[i] = d[i+1] = d[i+2] = v; d[i+3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+function showBroadcast() {
+  const tv   = document.getElementById('pip-tv');
+  const body = document.getElementById('pip-body');
+  tv.classList.add('fullscreen-broadcast');
+  if (pipMinimized) pipToggle();
+  const scaleX = window.innerWidth  / tv.offsetWidth;
+  const scaleY = window.innerHeight / tv.offsetHeight;
+  document.getElementById('pip-noise').style.display = 'none';
+  document.getElementById('pip-broadcast').style.display = 'block';
+  tv.style.transformOrigin = 'top left';
+  tv.style.transition      = 'transform 1s cubic-bezier(0.4,0,0.2,1)';
+  tv.style.transform       = `scaleX(${scaleX}) scaleY(${scaleY})`;
+  tv.style.border = 'none'; tv.style.boxShadow = 'none'; tv.style.zIndex = '9500';
+}
+
+// ══════════════════════════════════
+// LOADING
+// ══════════════════════════════════
+const LINES = [
+  '> Initializing CDC Emergency Broadcast System v4.2.1...',
+  '> Loading kernel modules: [OK]',
+  '> Establishing encrypted tunnel — FEMA secure relay...',
+  '> Authenticating field credentials [CLASSIFIED]...',
+  '> Locating residential node: Bainbridge Island, WA',
+  '> Pinging sector relay... response time: 2ms',
+  '> Sector 7 identified — residential classification',
+  '> Running cordyceps biofilm scan...',
+  '> Cross-referencing strain database — CV variants 1–12...',
+  '> \u26a0  WARNING: Active outbreak confirmed — Sector 7',
+  '> Deploying civilian emergency interface...',
+  '> Done.',
+];
+const PCTS = [0, 8, 16, 26, 38, 48, 57, 68, 78, 88, 95, 100];
+
+function runLoader() {
+  const linesEl = document.getElementById('ol-lines');
+  const bar     = document.getElementById('bar-fill');
+  const pct     = document.getElementById('bar-pct');
+  let i = 0;
+  function next() {
+    if (i >= LINES.length) {
+      bar.style.width = '100%'; pct.textContent = '100%';
+      setTimeout(collapseOverlay, 400);
+      return;
+    }
+    const span = document.createElement('span');
+    span.className = 'ol-line';
+    span.textContent = LINES[i];
+    linesEl.appendChild(span);
+    bar.style.width = PCTS[i+1] + '%';
+    pct.textContent = PCTS[i+1] + '%';
+    i++;
+    setTimeout(next, 260 + Math.random()*140);
+  }
+  setTimeout(next, 150);
+}
+
+function collapseOverlay() {
+  const overlay = document.getElementById('loading-overlay');
+  const isMobile = window.innerWidth < 480;
+  const pipW = isMobile ? 170 : 240;
+  const pipH = isMobile ? 134 : 179;
+  overlay.style.transition = 'transform 0.65s cubic-bezier(0.6,0,1,1)';
+  overlay.style.transform  = `scaleX(${pipW/window.innerWidth}) scaleY(${pipH/window.innerHeight})`;
+  document.getElementById('main').style.display = 'block';
+  restoreState();
+  setTimeout(() => {
+    overlay.style.transition = 'opacity 0.1s';
+    overlay.style.opacity    = '0';
+    setTimeout(() => { overlay.style.display = 'none'; pipShow(); }, 110);
+  }, 680);
+}
+
+// ══════════════════════════════════
+// SCREEN NAVIGATION
+// ══════════════════════════════════
+let currentScreen = 0;
+
+function showScreen(n) {
+  // Screen 2 requires at least one name
+  if (n === 2 && !(ST.names && ST.names.length > 0)) return;
+
+  ['screen-0-content','screen-1-content','screen-2-content'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = i === n ? 'block' : 'none';
+  });
+
+  currentScreen = n;
+  ST.currentScreen = n;
+  if (!ST.maxScreen || n > ST.maxScreen) ST.maxScreen = n;
+  save();
+  updateBreadcrumb();
+
+  // Reveal screen-specific content
+  if (n === 2) {
+    ST.antidoteDone = true; save();
+    show('s-antidote');
+    if (ST.uvDone) {
+      show('s-sectors');
+      (ST.codes || []).forEach((c, i) => fillTally(CODE_SEQ.indexOf(c), c));
+      renderSectorStep();
+    }
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateBreadcrumb() {
+  const defs = [
+    { id: 'bc-0', canVisit: true },
+    { id: 'bc-1', canVisit: ST.resultsDone || (ST.maxScreen||0) >= 1 },
+    { id: 'bc-2', canVisit: (ST.maxScreen||0) >= 2 },
+  ];
+  defs.forEach(({ id, canVisit }, i) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = 'bc-step';
+    if (i === currentScreen) { el.classList.add('bc-active'); el.disabled = false; }
+    else if (canVisit)        { el.classList.add('bc-visited'); el.disabled = false; }
+    else                      { el.disabled = true; }
+  });
+}
+
+// ══════════════════════════════════
+// RESULTS TRIGGER
+// ══════════════════════════════════
+function triggerResults() {
+  if (ST.resultsDone) return;
+  ST.swabDone = true; ST.resultsDone = true; save();
+  const btn = document.getElementById('btn-swab');
+  if (btn) { btn.disabled = true; btn.textContent = '✓ Sample Submitted — Awaiting Analysis'; }
+  showScreen(1);
+  show('s-awaiting');
+  show('s-results');
+  scrollTo('s-results');
+  setTimeout(() => { const i = document.getElementById('name-inp'); if (i) i.focus(); }, 400);
+}
+
+let adminBuf = '';
+function checkAdmin(k) {
+  adminBuf = (adminBuf + k).slice(-10);
+  if (adminBuf.endsWith('FEMA2126')) triggerResults();
+}
+
+// ══════════════════════════════════
+// STATE RESTORATION
+// ══════════════════════════════════
+function restoreState() {
+  currentScreen = ST.currentScreen || 0;
+
+  // Restore screen visibility
+  ['screen-0-content','screen-1-content','screen-2-content'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = i === currentScreen ? 'block' : 'none';
+  });
+  updateBreadcrumb();
+
+  if (ST.swabDone) {
+    const btn = document.getElementById('btn-swab');
+    if (btn) { btn.disabled = true; btn.textContent = '✓ Sample Submitted — Awaiting Analysis'; }
+    show('s-awaiting');
+  }
+  if (ST.resultsDone) {
+    show('s-results');
+    (ST.names || []).forEach(n => renderCard(n, false));
+    if ((ST.names || []).length > 0) show('btn-antidote');
+  }
+  if (ST.uvDone) {
+    show('s-sectors');
+    // Rebuild tally
+    (ST.codes || []).forEach((c, i) => fillTally(CODE_SEQ.indexOf(c), c));
+    // Rebuild log
+    (ST.codes || []).forEach(c => addSectorLog(c, false));
+    // Restore challenge sections
+    if (ST.triageDone) {
+      // Triage already logged
+    } else if ((ST.codes || []).includes('07')) {
+      show('triage-section');
+      setTimeout(initSortable, 200);
+    }
+    if (ST.puzzleDone) {
+      // Puzzle done, already logged
+    } else if ((ST.codes || []).includes('17') && !(ST.codes || []).includes('03')) {
+      show('puzzle-section');
+    }
+    if (ST.paperDone) {
+      // done
+    } else if ((ST.codes || []).includes('03') && !(ST.codes || []).includes('21')) {
+      show('paper-section');
+    }
+    if ((ST.codes || []).includes('21')) show('s-complete');
+    renderSectorStep();
+  }
+  if (ST.antidoteDone || currentScreen >= 2) {
+    show('s-antidote');
+  }
+}
+
+// ══════════════════════════════════
+// DOM HELPERS
+// ══════════════════════════════════
+function show(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('hidden');
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 500);
+}
+function hide(id) { const el = document.getElementById(id); if (el) el.classList.add('hidden'); }
+function scrollTo(id) { const el = document.getElementById(id); if (el) setTimeout(() => el.scrollIntoView({ behavior:'smooth', block:'start' }), 150); }
+
+// ══════════════════════════════════
+// TESTING FLOW
+// ══════════════════════════════════
+function submitSwab() {
+  const btn = document.getElementById('btn-swab');
+  btn.disabled = true; btn.textContent = '✓ Sample Submitted — Awaiting Analysis';
+  ST.swabDone = true; save();
+  show('s-awaiting'); scrollTo('s-awaiting');
+}
+
+function submitName() {
+  const inp   = document.getElementById('name-inp');
+  const errEl = document.getElementById('name-error');
+  const name  = inp.value.trim();
+  if (!name) return;
+  const patient = lookupPatient(name);
+  if (!patient) {
+    errEl.textContent = 'Name not found in Sector 7 database. Check spelling and resubmit.';
+    inp.select(); return;
+  }
+  const alreadyIn = (ST.names || []).some(n => { const p = lookupPatient(n); return p && p.id === patient.id; });
+  if (alreadyIn) {
+    errEl.textContent = `${patient.name.toUpperCase()} has already been registered.`;
+    inp.select(); return;
+  }
+  errEl.textContent = '';
+  if (!ST.names) ST.names = [];
+  ST.names.push(name); save();
+  renderCard(name, true);
+  inp.value = ''; inp.focus();
+  show('btn-antidote');
+}
+
+function renderCard(raw, animate) {
+  const p   = lookupPatient(raw);
+  const ts  = new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const colPct  = parseInt(p.col);
+  const remHrs  = ((100 - colPct) / 100) * 48;
+  const remDisp = remHrs < 1 ? `${Math.round(remHrs*60)} min` : `${remHrs.toFixed(1)} hrs`;
+  const projected = new Date(Date.now() + remHrs * 3600000);
+  const projStr = projected.toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}) + ' (2126)';
+
+  const div = document.createElement('div');
+  div.className = 'result-card' + (animate ? ' flash' : '');
+  div.innerHTML = `
+    <div class="rc-header">
+      <div class="rc-name">${p.name.toUpperCase()}</div>
+      <div class="rc-id">${p.id}</div>
+    </div>
+    <div class="rc-status">⚠ Infection Status: Positive — CV-7B Confirmed</div>
+    <div class="rc-row"><strong>Sector / Location</strong><span>7 — Bainbridge Island, WA</span></div>
+    <div class="rc-row"><strong>Sample Collected</strong><span>${ts} — March 14, 2126</span></div>
+    <div class="rc-col-block">
+      <div class="rc-col-header">
+        <span class="rc-col-label">Colonization Progress — CV-7B</span>
+        <span class="rc-col-pct">${p.col}</span>
+      </div>
+      <div class="rc-col-track"><div class="rc-col-fill" style="width:${p.col}"></div></div>
+      <div class="rc-col-footer">
+        <span class="rc-col-time">~${remDisp} to full colonization</span>
+        <span class="rc-col-projected">Projected: ${projStr}</span>
+      </div>
+      <p style="font-size:10px;color:var(--text3);margin:5px 0 0;line-height:1.4">Estimate carries a &plusmn;4 hr margin of error due to biological variability and, per the lead researcher's note, "general uncertainty about everything."</p>
+    </div>
+    <div class="rc-finding"><div class="rc-finding-lbl">Additional Diagnostic Findings</div>${p.finding}</div>`;
+  document.getElementById('result-cards').appendChild(div);
+  if (animate) setTimeout(() => div.scrollIntoView({ behavior:'smooth', block:'nearest' }), 100);
+}
+
+// showScreen(2) is the new showAntidote
+function showAntidote() { showScreen(2); }
+
+// ══════════════════════════════════
+// UV BEACON
+// ══════════════════════════════════
+function uvFound() {
+  ST.uvDone = true; ST.antidoteDone = true; save();
+  show('s-sectors');
+  scrollTo('s-sectors');
+  renderSectorStep();
+}
+
+// ══════════════════════════════════
+// SECTOR STEP MACHINE
+// ══════════════════════════════════
+const CODE_SEQ = ['07','11','14','17','03','21'];
+
+const SECTOR_DATA = {
+  '07': {
+    confirmed: '\u2713 SECTOR 07 CONFIRMED \u2014 Biofilm Detected',
+    directive:  'Spore dispersal pattern indicates cordyceps has migrated toward the primary civilian threshold \u2014 the exterior access point through which residents pass most frequently. Proceed there now.',
+    note:       'A triage assessment is required before field agents can identify which sample container holds the next sector code.',
+  },
+  '11': {
+    confirmed: '\u2713 SECTOR 11 CONFIRMED \u2014 Biofilm Detected',
+    directive:  'Trace vectors lead toward a deteriorating structure in the outer yard \u2014 weathered, red exterior, no longer in active use. Still air, rotting wood: an ideal incubation site.',
+    note:       'Field agents logged a secondary item at this location \u2014 non-biological, small, metallic. Retrieve it. Agents who handled it described it as \u2018feeling significant.\u2019 We have no further information about what that means and did not follow up.',
+  },
+  '14': {
+    confirmed: '\u2713 SECTOR 14 CONFIRMED \u2014 Biofilm Detected',
+    directive:  'Spore dispersal pattern suggests aerial migration toward a grove of fruiting trees \u2014 tall, widely spaced, high in organic matter.',
+  },
+  '17': {
+    confirmed: '\u2713 SECTOR 17 CONFIRMED \u2014 Security Gate Active',
+    directive:  'Before classified location data can be released, field security protocol requires identity verification. Complete the field assessment below.',
+  },
+  '03': {
+    confirmed: '\u2713 SECTOR 03 CONFIRMED \u2014 Critical Concentration',
+    directive:  'Before proceeding to the final sector, CDC Protocol 11.2 requires a coordinated field extraction exercise. Report to the ground floor immediately.',
+  },
+  '21': {
+    confirmed: '\u2713 SECTOR 21 CONFIRMED \u2014 Antidote Cache Located',
+    directive:  'Highest biofilm reading in your sector confirmed. Antidote cache located.',
+  },
+};
+
+function getSectorStep() {
+  const c = ST.codes || [];
+  if (!ST.uvDone) return null;
+  if (!c.includes('07')) return 'find_07';
+  if (!ST.triageDone)     return 'triage';
+  if (!c.includes('11')) return 'find_11';
+  if (!c.includes('14')) return 'find_14';
+  if (!c.includes('17')) return 'find_17';
+  if (!ST.puzzleDone)     return 'puzzle';
+  if (!c.includes('03')) return 'find_03';
+  if (!ST.paperDone)      return 'paper';
+  if (!c.includes('21')) return 'find_21';
+  return 'complete';
+}
+
+const CODE_PROMPTS = {
+  find_07: 'Sweep every surface in your immediate area with the UV beacon. Enter the code when you find it:',
+  find_11: 'Shine the UV beacon on the <strong>Battle Point</strong> sample container. Enter the code you find:',
+  find_14: 'Sweep the inside of the red structure with the UV beacon. Enter the code:',
+  find_17: 'Sweep the tree trunks in the orchard with the UV beacon. Enter the code:',
+  find_03: 'Sweep the bathroom mirror on the upper floor. Enter the code:',
+  find_21: 'Sweep the garage apartment door frame with the UV beacon. Enter the final code:',
+};
+
+const STEP_TO_CODE = { find_07:'07', find_11:'11', find_14:'14', find_17:'17', find_03:'03', find_21:'21' };
+
+function renderSectorStep() {
+  const step = getSectorStep();
+  const activeEl = document.getElementById('active-step');
+  if (!activeEl) return;
+
+  if (!step || step === 'complete') {
+    activeEl.innerHTML = '';
+    return;
+  }
+
+  if (step === 'triage') {
+    activeEl.innerHTML = '';
+    show('triage-section');
+    setTimeout(initSortable, 200);
+    scrollTo('triage-section');
+    return;
+  }
+
+  if (step === 'puzzle') {
+    activeEl.innerHTML = '';
+    show('puzzle-section');
+    scrollTo('puzzle-section');
+    return;
+  }
+
+  if (step === 'paper') {
+    activeEl.innerHTML = '';
+    show('paper-section');
+    scrollTo('paper-section');
+    return;
+  }
+
+  // Code entry step
+  const prompt = CODE_PROMPTS[step] || 'Enter the sector code:';
+  activeEl.innerHTML = `
+    <div class="code-entry-card">
+      <p class="code-entry-prompt">${prompt}</p>
+      <div class="code-row">
+        <input type="tel" id="code-inp" class="code-inp" inputmode="numeric" pattern="[0-9]*"
+               maxlength="2" placeholder="--" autocomplete="off"
+               oninput="this.value=this.value.replace(/[^0-9]/g,'')"
+               onkeydown="if(event.key==='Enter')submitSectorCode()" />
+        <button class="btn btn-navy" onclick="submitSectorCode()">Submit Code</button>
+      </div>
+      <p id="code-inp-err" class="code-inp-err"></p>
+    </div>`;
+  setTimeout(() => {
+    const inp = document.getElementById('code-inp');
+    if (inp) inp.focus();
+    activeEl.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  }, 150);
+}
+
+function submitSectorCode() {
+  const inp    = document.getElementById('code-inp');
+  const errEl  = document.getElementById('code-inp-err');
+  if (!inp) return;
+
+  const raw  = inp.value.replace(/[^0-9]/g,'').padStart(2,'0').slice(-2);
+  const step = getSectorStep();
+  const expected = STEP_TO_CODE[step];
+
+  if (!expected) { errEl.textContent = 'No code entry expected right now.'; return; }
+
+  if (raw !== expected) {
+    errEl.textContent = 'Invalid code \u2014 check your UV reading and try again.';
+    inp.classList.add('shake');
+    setTimeout(() => { inp.classList.remove('shake'); }, 400);
+    inp.value = ''; inp.focus();
+    return;
+  }
+
+  // Correct!
+  inp.value = ''; errEl.textContent = '';
+  if (!ST.codes) ST.codes = [];
+  if (!ST.codes.includes(raw)) { ST.codes.push(raw); save(); }
+  fillTally(CODE_SEQ.indexOf(raw), raw);
+  addSectorLog(raw, true);
+  renderSectorStep();
+
+  if (raw === '21') {
+    show('s-complete');
+    scrollTo('s-complete');
+    setTimeout(showBroadcast, 2500);
+  }
+}
+
+function fillTally(idx, code) {
+  const el = document.getElementById('t' + idx);
+  if (el) { el.textContent = code; el.classList.add('filled'); }
+}
+
+function addSectorLog(code, animate) {
+  const log  = document.getElementById('sector-log');
+  if (!log) return;
+  if (document.getElementById('log-' + code)) return; // already added
+
+  const data = SECTOR_DATA[code];
+  if (!data) return;
+
+  const div = document.createElement('div');
+  div.className = 'log-entry' + (animate ? '' : '');
+  div.id = 'log-' + code;
+
+  let inner = `<div class="log-confirmed">${data.confirmed}</div>`;
+  inner += `<div class="log-directive">${data.directive}</div>`;
+  if (data.note) inner += `<div class="log-note">${data.note}</div>`;
+  div.innerHTML = inner;
+  log.appendChild(div);
+
+  if (animate) setTimeout(() => div.scrollIntoView({ behavior:'smooth', block:'start' }), 100);
+}
+
+// ══════════════════════════════════
+// TRIAGE
+// ══════════════════════════════════
+let sortInst = null;
+function initSortable() {
+  const list = document.getElementById('sort-list');
+  if (!list || sortInst) return;
+  sortInst = Sortable.create(list, {
+    animation: 150, ghostClass:'sortable-ghost', chosenClass:'sortable-chosen',
+    handle:'.sort-handle', onEnd: updateRanks,
+  });
+}
+function updateRanks() {
+  document.querySelectorAll('#sort-list .sort-item').forEach((el,i) => {
+    const r = el.querySelector('.sort-rank'); if (r) r.textContent = i+1;
+  });
+}
+function getOrder() {
+  return Array.from(document.querySelectorAll('#sort-list .sort-item')).map(el => el.dataset.id);
+}
+function submitTriage() {
+  updateRanks();
+  const order = getOrder();
+  document.getElementById('triage-order-display').innerHTML = order.map((n,i) => `${i+1}. ${n}`).join('<br>');
+  const box = document.getElementById('triage-confirm');
+  box.classList.remove('hidden');
+  setTimeout(() => box.scrollIntoView({ behavior:'smooth', block:'start' }), 100);
+}
+function confirmTriage() {
+  ST.triageDone = true; save();
+  hide('triage-confirm');
+  hide('triage-section');
+  // Add "examine Battle Point" to the log
+  const log = document.getElementById('sector-log');
+  const revealDiv = document.createElement('div');
+  revealDiv.className = 'log-entry';
+  revealDiv.id = 'log-triage-reveal';
+  revealDiv.innerHTML = `
+    <div style="background:#f0f8f4;border:1px solid #a0d0b0;border-left:4px solid var(--success);padding:14px 16px;margin-bottom:4px">
+      <p style="font-weight:700;margin-bottom:6px;color:var(--success)">⚠ Triage Assessment Logged</p>
+      <p style="font-size:14px">CDC field analysis has identified the sample container with the highest biofilm concentration in your sector. <strong>Examine the BATTLE POINT sample container.</strong> Use your UV beacon to reveal the sector code. Scan all surfaces of the container.</p>
+    </div>`;
+  if (log && !document.getElementById('log-triage-reveal')) log.appendChild(revealDiv);
+  renderSectorStep();
+}
+function cancelTriage() { hide('triage-confirm'); }
+
+// ══════════════════════════════════
+// LOGIC PUZZLE
+// ══════════════════════════════════
+const ANSWER = ['Wing Point','Port Madison','Fort Ward','Rolling Bay','Lynnwood Lakely','Winslow'];
+function submitPuzzle() {
+  const vals = [1,2,3,4,5,6].map(i => document.getElementById('p'+i).value);
+  const err  = document.getElementById('puz-err');
+  if (vals.some(v => !v)) { err.textContent = 'All six positions must be filled.'; return; }
+  if (new Set(vals).size < 6) { err.textContent = 'Each sector may only appear once.'; return; }
+  if (!vals.every((v,i) => v === ANSWER[i])) { err.textContent = 'Incorrect sequence \u2014 review field reports and try again.'; return; }
+  err.textContent = '';
+  ST.puzzleDone = true; save();
+  hide('puzzle-section');
+  renderSectorStep();
+}
+
+// ══════════════════════════════════
+// PAPER PASS
+// ══════════════════════════════════
+function paperPassDone() {
+  ST.paperDone = true; save();
+  hide('paper-section');
+  renderSectorStep();
+}
+
+// ══════════════════════════════════
+// HISTORY TOGGLE
+// ══════════════════════════════════
+function toggleHistory() {
+  const detail = document.getElementById('history-detail');
+  const arrow  = document.getElementById('history-arrow');
+  const open   = detail.style.display === 'none';
+  detail.style.display = open ? 'block' : 'none';
+  arrow.textContent    = open ? '\u25bc' : '\u25b6';
+}
+
+// ══════════════════════════════════
+// KEYBOARD
+// ══════════════════════════════════
+document.addEventListener('keydown', e => {
+  const inInput = document.activeElement && ['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName);
+  if (!inInput) checkAdmin(e.key);
+});
+document.addEventListener('DOMContentLoaded', () => {
+  const inp = document.getElementById('name-inp');
+  if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitName(); });
+});
+
+window.addEventListener('load', runLoader);
+
+</script>
+</body>
+</html>
