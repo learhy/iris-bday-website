@@ -1715,6 +1715,73 @@ function startSignalDegradation() {
 }
 
 
+function showBroadcast() {
+  const tv   = document.getElementById('pip-tv');
+  tv.classList.add('fullscreen-broadcast');
+  if (pipMinimized) pipToggle();
+  const scaleX = window.innerWidth  / tv.offsetWidth;
+  const scaleY = window.innerHeight / tv.offsetHeight;
+  document.getElementById('pip-noise').style.display = 'none';
+  document.getElementById('pip-broadcast').style.display = 'block';
+  tv.style.transformOrigin = 'top left';
+  tv.style.transition      = 'transform 1s cubic-bezier(0.4,0,0.2,1)';
+  tv.style.transform       = `scaleX(${scaleX}) scaleY(${scaleY})`;
+  tv.style.border = 'none'; tv.style.boxShadow = 'none'; tv.style.zIndex = '9500';
+}
+
+// ══════════════════════════════════
+// LOADING
+// ══════════════════════════════════
+const LINES = [
+  '> Initializing CDC Emergency Broadcast System v4.2.1...',
+  '> Loading kernel modules: [OK]',
+  '> Establishing encrypted tunnel — FEMA secure relay...',
+  '> Authenticating field credentials [CLASSIFIED]...',
+  '> Locating residential node: Bainbridge Island, WA',
+  '> Pinging sector relay... response time: 2ms',
+  '> Sector 7 identified — residential classification',
+  '> Running cordyceps biofilm scan...',
+  '> Cross-referencing strain database — CV variants 1–12...',
+  '> \u26a0  WARNING: Active outbreak confirmed — Sector 7',
+  '> Deploying civilian emergency interface...',
+  '> Done.',
+];
+const PCTS = [0, 8, 16, 26, 38, 48, 57, 68, 78, 88, 95, 100];
+
+function runLoader() {
+  const linesEl = document.getElementById('ol-lines');
+  const bar     = document.getElementById('bar-fill');
+  const pct     = document.getElementById('bar-pct');
+  const overlay = document.getElementById('loading-overlay');
+  let i = 0;
+
+  function next() {
+    if (i >= LINES.length) {
+      bar.style.width = '100%'; pct.textContent = '100%';
+      setTimeout(startSignalDegradation, 350);
+      return;
+    }
+    const span = document.createElement('span');
+    span.className = 'ol-line';
+    span.textContent = LINES[i];
+    linesEl.appendChild(span);
+    bar.style.width = PCTS[i+1] + '%';
+    pct.textContent = PCTS[i+1] + '%';
+
+    if (i === Math.floor(LINES.length * 0.65)) {
+      overlay.classList.add('sig-light');
+    }
+    if (i === Math.floor(LINES.length * 0.88)) {
+      overlay.classList.remove('sig-light');
+      overlay.classList.add('sig-heavy');
+    }
+
+    i++;
+    setTimeout(next, 260 + Math.random()*140);
+  }
+  setTimeout(next, 150);
+}
+
 function collapseOverlay() {
   const overlay = document.getElementById('loading-overlay');
   const isMobile = window.innerWidth < 480;
