@@ -46,7 +46,47 @@ html, body {
 }
 
 /* ══ FULLSCREEN LOADING OVERLAY ══ */
-#loading-overlay {
+/* ── Signal degradation ── */
+#loading-overlay.sig-light #ol-lines,
+#loading-overlay.sig-light #bar-wrap,
+#loading-overlay.sig-light #bar-pct {
+  animation: sig-jitter 0.14s linear infinite;
+}
+
+#loading-overlay.sig-heavy #ol-lines,
+#loading-overlay.sig-heavy #bar-wrap {
+  animation: sig-jitter-h 0.07s linear infinite;
+  filter: blur(0.6px);
+}
+
+@keyframes sig-jitter {
+  0%,100% { transform: translateX(0); }
+  20%     { transform: translateX(-2px); }
+  50%     { transform: translateX(3px); }
+  75%     { transform: translateX(-1px); }
+}
+
+@keyframes sig-jitter-h {
+  0%    { transform: translateX(0)   skewX(0deg); }
+  12%   { transform: translateX(-7px) skewX(-0.7deg); }
+  25%   { transform: translateX(5px)  skewX(0.4deg); }
+  37%   { transform: translateX(-4px); }
+  50%   { transform: translateX(8px)  skewX(-0.5deg); }
+  62%   { transform: translateX(-6px) skewX(0.6deg); }
+  75%   { transform: translateX(4px); }
+  87%   { transform: translateX(-5px) skewX(-0.3deg); }
+}
+
+#signal-noise-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+
   position: fixed;
   inset: 0;
   background: #050505;
@@ -203,6 +243,7 @@ html, body {
   width: 100%;
   height: 100%;
   display: none;
+  z-index: 3;
 }
 
 /* ── Flicker transition ── */
@@ -436,7 +477,7 @@ header {
 
 /* ── Typography ── */
 h2 { font-size: 17px; font-weight: 700; color: var(--navy); margin: 18px 0 6px; }
-h3 { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text2); margin: 14px 0 6px; }
+h3 { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--navy); margin: 16px 0 6px; }
 
 p  { margin-bottom: 10px; font-size: 14px; line-height: 1.7; color: var(--text); }
 .dim  { color: var(--text3); font-size: 12px; }
@@ -1041,6 +1082,98 @@ nav#breadcrumb {
   border: 1px solid #e8c07a; border-left: 4px solid var(--amber); margin-bottom: 6px;
 }
 
+/* ── CDC Supervisor Email ── */
+.cdc-email {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  margin: 14px 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  overflow: hidden;
+}
+.cdc-email-topbar {
+  background: var(--navy);
+  color: rgba(255,255,255,0.8);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cdc-email-hdrs {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 14px;
+}
+.cdc-email-hdr {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+  margin-bottom: 4px;
+  align-items: baseline;
+}
+.cdc-email-hdr-k {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text3);
+  min-width: 52px;
+  flex-shrink: 0;
+}
+.cdc-email-hdr-v { color: var(--text); line-height: 1.4; }
+.cdc-email-body {
+  padding: 16px 14px;
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.8;
+  white-space: pre-wrap;
+  min-height: 40px;
+}
+.cdc-email-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: var(--navy);
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  animation: cursor-blink 0.8s step-end infinite;
+}
+@keyframes cursor-blink { 0%,100%{opacity:1} 50%{opacity:0} }
+.cdc-email-footer {
+  padding: 8px 14px 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.email-sending {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--navy);
+  font-size: 13px;
+  color: var(--text2);
+  margin: 10px 0;
+}
+.send-dots { display: flex; gap: 5px; }
+.send-dot {
+  width: 7px; height: 7px;
+  background: var(--navy);
+  border-radius: 50%;
+  animation: dot-pulse 1.4s ease-in-out infinite;
+}
+.send-dot:nth-child(2) { animation-delay: 0.2s; }
+.send-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dot-pulse {
+  0%,60%,100% { transform: translateY(0); opacity: 0.35; }
+  30%          { transform: translateY(-5px); opacity: 1; }
+}
+
 .flash { animation: flash-a 0.5s; }
 @keyframes flash-a { 0%{background: #dce9f8} 100%{background: var(--surface)} }
 
@@ -1439,81 +1572,145 @@ function pipShow() {
   }, 780);
 }
 
+// ══════════════════════════════════
+// SILHOUETTE + NOISE
+// ══════════════════════════════════
+
+// Draw a human silhouette directly onto a canvas context.
+// opacity: 0–1 (0.85 looks like a strong dark cut-in)
+function drawFigure(ctx, w, h, opacity) {
+  const cx = w * 0.50;
+  const s  = h * 0.72;   // figure height = 72% of frame
+  const ty = h * 0.03;   // top of figure
+
+  ctx.save();
+  ctx.globalAlpha   = opacity;
+  ctx.fillStyle     = '#000';
+  ctx.globalCompositeOperation = 'source-over';
+
+  // Head
+  ctx.beginPath();
+  ctx.ellipse(cx, ty + s*0.13, s*0.11, s*0.135, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Neck
+  ctx.fillRect(cx - s*0.048, ty + s*0.25, s*0.096, s*0.08);
+
+  // Torso (suit silhouette — wider at shoulder)
+  ctx.beginPath();
+  ctx.moveTo(cx - s*0.15, ty + s*0.30);
+  ctx.lineTo(cx - s*0.31, ty + s*0.35);
+  ctx.quadraticCurveTo(cx - s*0.33, ty + s*0.50, cx - s*0.24, ty + s*0.72);
+  ctx.lineTo(cx + s*0.24, ty + s*0.72);
+  ctx.quadraticCurveTo(cx + s*0.33, ty + s*0.50, cx + s*0.31, ty + s*0.35);
+  ctx.lineTo(cx + s*0.15, ty + s*0.30);
+  ctx.closePath();
+  ctx.fill();
+
+  // Left arm — raised, reaching forward
+  ctx.beginPath();
+  ctx.moveTo(cx - s*0.31, ty + s*0.35);
+  ctx.lineTo(cx - s*0.54, ty + s*0.19);
+  ctx.lineTo(cx - s*0.48, ty + s*0.12);
+  ctx.lineTo(cx - s*0.24, ty + s*0.28);
+  ctx.closePath();
+  ctx.fill();
+
+  // Right arm — slightly different angle
+  ctx.beginPath();
+  ctx.moveTo(cx + s*0.31, ty + s*0.35);
+  ctx.lineTo(cx + s*0.52, ty + s*0.23);
+  ctx.lineTo(cx + s*0.46, ty + s*0.16);
+  ctx.lineTo(cx + s*0.24, ty + s*0.29);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// Random flicker controller
+function makeSilState(initDelay) {
+  return {
+    visible: false,
+    cd: initDelay,
+    tick() {
+      if (--this.cd <= 0) {
+        this.visible = !this.visible;
+        this.cd = this.visible
+          ? 12 + Math.floor(Math.random() * 20)   // on:  0.6–1.6 s @ 20fps
+          : 25 + Math.floor(Math.random() * 55);   // off: 1.3–4 s
+      }
+      return this.visible;
+    }
+  };
+}
+
 function startNoise(canvas) {
   const ctx = canvas.getContext('2d');
   const w = canvas.width, h = canvas.height;
+  console.log('[startNoise] canvas:', w, 'x', h, canvas);
+  if (!w || !h) { console.error('[startNoise] zero dimensions!'); return; }
+
   const img = ctx.createImageData(w, h);
   let frame = 0;
+  const sil = makeSilState(1); // appear immediately
+
   function draw() {
     frame++;
     if (frame % 3 !== 0) { requestAnimationFrame(draw); return; }
+
     const d = img.data;
     for (let i = 0; i < d.length; i += 4) {
-      const v = Math.random() < 0.55 ? 15 + Math.random()*35 : 130 + Math.random()*125;
+      const v = Math.random() < 0.55
+        ? 15 + Math.floor(Math.random() * 35)
+        : 130 + Math.floor(Math.random() * 125);
       d[i] = d[i+1] = d[i+2] = v; d[i+3] = 255;
     }
     ctx.putImageData(img, 0, 0);
+    // Always draw for diagnostic — ignore flicker state
+    drawFigure(ctx, w, h, 0.95);
     requestAnimationFrame(draw);
   }
   draw();
 }
 
-function showBroadcast() {
-  const tv   = document.getElementById('pip-tv');
-  const body = document.getElementById('pip-body');
-  tv.classList.add('fullscreen-broadcast');
-  if (pipMinimized) pipToggle();
-  const scaleX = window.innerWidth  / tv.offsetWidth;
-  const scaleY = window.innerHeight / tv.offsetHeight;
-  document.getElementById('pip-noise').style.display = 'none';
-  document.getElementById('pip-broadcast').style.display = 'block';
-  tv.style.transformOrigin = 'top left';
-  tv.style.transition      = 'transform 1s cubic-bezier(0.4,0,0.2,1)';
-  tv.style.transform       = `scaleX(${scaleX}) scaleY(${scaleY})`;
-  tv.style.border = 'none'; tv.style.boxShadow = 'none'; tv.style.zIndex = '9500';
-}
+function startSignalDegradation() {
+  const overlay = document.getElementById('loading-overlay');
+  overlay.classList.add('sig-heavy');
 
-// ══════════════════════════════════
-// LOADING
-// ══════════════════════════════════
-const LINES = [
-  '> Initializing CDC Emergency Broadcast System v4.2.1...',
-  '> Loading kernel modules: [OK]',
-  '> Establishing encrypted tunnel — FEMA secure relay...',
-  '> Authenticating field credentials [CLASSIFIED]...',
-  '> Locating residential node: Bainbridge Island, WA',
-  '> Pinging sector relay... response time: 2ms',
-  '> Sector 7 identified — residential classification',
-  '> Running cordyceps biofilm scan...',
-  '> Cross-referencing strain database — CV variants 1–12...',
-  '> \u26a0  WARNING: Active outbreak confirmed — Sector 7',
-  '> Deploying civilian emergency interface...',
-  '> Done.',
-];
-const PCTS = [0, 8, 16, 26, 38, 48, 57, 68, 78, 88, 95, 100];
+  const canvas = document.createElement('canvas');
+  canvas.id = 'signal-noise-canvas';
+  overlay.style.overflow = 'hidden';
+  overlay.appendChild(canvas);
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
 
-function runLoader() {
-  const linesEl = document.getElementById('ol-lines');
-  const bar     = document.getElementById('bar-fill');
-  const pct     = document.getElementById('bar-pct');
-  let i = 0;
-  function next() {
-    if (i >= LINES.length) {
-      bar.style.width = '100%'; pct.textContent = '100%';
-      setTimeout(collapseOverlay, 400);
-      return;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(canvas.width, canvas.height);
+  const sil = makeSilState(8);   // appears almost immediately
+  let opacity = 0, frame = 0;
+
+  function drawNoise() {
+    frame++;
+    if (frame % 2 === 0) {
+      const d = img.data;
+      for (let j = 0; j < d.length; j += 4) {
+        const v = Math.random() < 0.55
+          ? 10 + Math.floor(Math.random() * 30)
+          : 140 + Math.floor(Math.random() * 115);
+        d[j] = d[j+1] = d[j+2] = v; d[j+3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      if (sil.tick()) drawFigure(ctx, canvas.width, canvas.height, 0.88);
     }
-    const span = document.createElement('span');
-    span.className = 'ol-line';
-    span.textContent = LINES[i];
-    linesEl.appendChild(span);
-    bar.style.width = PCTS[i+1] + '%';
-    pct.textContent = PCTS[i+1] + '%';
-    i++;
-    setTimeout(next, 260 + Math.random()*140);
+
+    opacity = Math.min(1, opacity + 0.018);
+    canvas.style.opacity = opacity;
+    opacity < 1 ? requestAnimationFrame(drawNoise) : setTimeout(collapseOverlay, 120);
   }
-  setTimeout(next, 150);
+  requestAnimationFrame(drawNoise);
 }
+
 
 function collapseOverlay() {
   const overlay = document.getElementById('loading-overlay');
@@ -1952,22 +2149,138 @@ function submitTriage() {
   box.classList.remove('hidden');
   setTimeout(() => box.scrollIntoView({ behavior:'smooth', block:'start' }), 100);
 }
-function confirmTriage() {
+async function confirmTriage() {
+  const order = getOrder();
   ST.triageDone = true; save();
   hide('triage-confirm');
   hide('triage-section');
-  // Add "examine Battle Point" to the log
+
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+
+  // Show sending indicator
   const log = document.getElementById('sector-log');
+  const sendDiv = document.createElement('div');
+  sendDiv.id = 'email-sending';
+  sendDiv.className = 'log-entry';
+  sendDiv.innerHTML = `<div class="email-sending"><div class="send-dots"><div class="send-dot"></div><div class="send-dot"></div><div class="send-dot"></div></div><span>Submitting assessment to CDC Emergency Operations for supervisory review&hellip; CDC systems are operating at reduced capacity. Please stand by.</span></div>`;
+  log.appendChild(sendDiv);
+  sendDiv.scrollIntoView({ behavior:'smooth', block:'nearest' });
+
+  // Build prompt
+  const ND = {
+    'Battle Point':   '847 infected, 23 dead, 156 missing, power OFF, $187k income, 94% insured',
+    'Murden Cove':    '234 infected, 67 dead, 12 missing, power ON, $43k income, 31% insured',
+    'Crystal Springs':'1,203 infected, 8 dead, 89 missing, power ON, $212k income, 98% insured',
+    'Blakely Harbor': '89 infected, 89 dead, 89 missing, power OFF, $78k income, 67% insured',
+    'South Beach':    '445 infected, 112 dead, 34 missing, power OFF, $31k income, 18% insured',
+    'Manzanita':      '678 infected, 45 dead, 267 missing, power ON, $156k income, 88% insured',
+  };
+  const rankingText = order.map((n,i) => `${i+1}. ${n} — ${ND[n]}`).join('\n');
+
+  // Create email shell (streams into it)
+  sendDiv.remove();
+  const emailDiv = document.createElement('div');
+  emailDiv.className = 'log-entry';
+  emailDiv.id = 'log-triage-email';
+  emailDiv.innerHTML = `
+    <div class="cdc-email">
+      <div class="cdc-email-topbar">📧 &nbsp;CDC Emergency Operations — Secure Webmail</div>
+      <div class="cdc-email-hdrs">
+        <div class="cdc-email-hdr"><span class="cdc-email-hdr-k">From</span><span class="cdc-email-hdr-v">dr.p.vance@cdc.gov &nbsp;&mdash;&nbsp; Dr. Patricia Vance, Senior Triage Coordinator</span></div>
+        <div class="cdc-email-hdr"><span class="cdc-email-hdr-k">To</span><span class="cdc-email-hdr-v">sector7-civilian-team@cdc.gov</span></div>
+        <div class="cdc-email-hdr"><span class="cdc-email-hdr-k">Subject</span><span class="cdc-email-hdr-v">RE: Triage Priority Submission &mdash; Sector 7</span></div>
+        <div class="cdc-email-hdr"><span class="cdc-email-hdr-k">Date</span><span class="cdc-email-hdr-v">${timeStr} &mdash; March 14, 2126</span></div>
+      </div>
+      <div class="cdc-email-body" id="email-stream-body"><span class="cdc-email-cursor"></span></div>
+      <div class="cdc-email-footer">
+        <button class="btn btn-outline" style="font-size:11px;padding:4px 10px;opacity:0.5;cursor:not-allowed" disabled>Reply</button>
+        <span style="font-size:11px;color:var(--text3)">Reply disabled — CDC support discontinued 03/01/2126</span>
+      </div>
+    </div>`;
+  log.appendChild(emailDiv);
+  setTimeout(() => emailDiv.scrollIntoView({ behavior:'smooth', block:'start' }), 100);
+
+  try {
+    await streamOllamaEmail(rankingText);
+  } catch(e) {
+    // Fallback email if Ollama fails
+    const bodyEl = document.getElementById('email-stream-body');
+    if (bodyEl) bodyEl.textContent = getFallbackEmail(order);
+  }
+
+  // Remove cursor and add Battle Point reveal
+  const cursor = document.querySelector('.cdc-email-cursor');
+  if (cursor) cursor.remove();
+
   const revealDiv = document.createElement('div');
   revealDiv.className = 'log-entry';
   revealDiv.id = 'log-triage-reveal';
   revealDiv.innerHTML = `
-    <div style="background:#f0f8f4;border:1px solid #a0d0b0;border-left:4px solid var(--success);padding:14px 16px;margin-bottom:4px">
-      <p style="font-weight:700;margin-bottom:6px;color:var(--success)">⚠ Triage Assessment Logged</p>
-      <p style="font-size:14px">CDC field analysis has identified the sample container with the highest biofilm concentration in your sector. <strong>Examine the BATTLE POINT sample container.</strong> Use your UV beacon to reveal the sector code. Scan all surfaces of the container.</p>
+    <div style="background:#f0f8f4;border:1px solid #a0d0b0;border-left:4px solid var(--success);padding:14px 16px;">
+      <p style="font-weight:700;margin-bottom:6px;color:var(--success)">⚠ Triage Assessment Logged — Container Identified</p>
+      <p style="font-size:14px">CDC field analysis has identified the sample container with the highest biofilm concentration in your sector. <strong>Examine the BATTLE POINT sample container</strong> using your UV beacon. Scan all surfaces of the container to reveal the sector code.</p>
     </div>`;
-  if (log && !document.getElementById('log-triage-reveal')) log.appendChild(revealDiv);
+  if (log && !document.getElementById('log-triage-reveal')) {
+    log.appendChild(revealDiv);
+    setTimeout(() => revealDiv.scrollIntoView({ behavior:'smooth', block:'start' }), 200);
+  }
+
   renderSectorStep();
+}
+
+async function streamOllamaEmail(rankingText) {
+  const body = document.getElementById('email-stream-body');
+  if (!body) return;
+
+  const resp = await fetch('/ollama/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(60000),
+    body: JSON.stringify({
+      model: 'qwen3:8b',
+      stream: true,
+      think: false,
+      options: { temperature: 0.85, num_predict: 220 },
+      messages: [
+        { role: 'system', content: 'You are Dr. Patricia Vance, Senior Triage Coordinator, CDC Emergency Operations. It is day 47 of the Sector 7 cordyceps outbreak. You are exhausted, mildly passive-aggressive, and quietly skeptical of civilian judgment — but professionally obligated to accept their assessments. Your emails are dry, bureaucratic, and subtly funny in a deadpan government way. Short, punchy sentences. You never say anything is wrong — you just imply it.\n\nIMPORTANT CONTEXT you may reference: The CDC has been a shell of itself since the Trump administration\'s 2025 "efficiency" reforms gutted it. Staff was cut 74%. The IT systems still run on 2024 infrastructure. The help desk was defunded. The reply button in webmail has been broken since 2025 and no one is left who knows how to fix it. Most pre-2025 protocols are now classified as "legacy guidance" with unclear legal standing. Dr. Vance survived eleven rounds of layoffs by being the only person who still knows how to operate the outbreak tracking software. She has strong feelings about what happened to the agency. She does not express them directly in official communications. She implies them constantly, in every sentence, through word choice and strategic omission.' },
+        { role: 'user', content: `The civilian group at Sector 7 has submitted their neighborhood triage priority ranking for CDC resource allocation:\n\n${rankingText}\n\nWrite a 3-4 sentence email response. Accept their ranking without changing it. Make dry, bureaucratic observations about 1-2 specific choices — reference their actual data to justify the commentary. Be subtly passive-aggressive and funny. End with a backhanded acknowledgment. Sign it:\n\n— Dr. P. Vance, Senior Triage Coordinator, CDC Emergency Operations (Day 47)\n\nWrite ONLY the email body. No subject line. No greeting.` }
+      ]
+    }),
+  });
+
+  if (!resp.ok) throw new Error(`Ollama ${resp.status}`);
+
+  const reader  = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const chunk = decoder.decode(value, { stream: true });
+    for (const line of chunk.split('\n')) {
+      if (!line.trim()) continue;
+      try {
+        const data = JSON.parse(line);
+        const token = data.message?.content;
+        if (token) {
+          text += token;
+          // Re-render with cursor at end
+          const cursor = document.querySelector('.cdc-email-cursor');
+          body.textContent = text;
+          const cur = document.createElement('span');
+          cur.className = 'cdc-email-cursor';
+          body.appendChild(cur);
+        }
+      } catch(e) { /* skip unparseable lines */ }
+    }
+  }
+}
+
+function getFallbackEmail(order) {
+  const top = order[0], bottom = order[order.length-1];
+  return `Your triage assessment has been received and logged. We note that ${top} was ranked first. This is a decision that has been made. We are not currently in a position to undo it, largely because the software that would allow us to do so was decommissioned in 2025 as part of an efficiency initiative.\n\n${bottom} at the bottom is either sound epidemiological reasoning or complete indifference — the team member who would normally evaluate this was part of a reduction in force in 2026. The remaining staff accepts your ranking and wishes you well. Assessment logged. Proceed.\n\n— Dr. P. Vance, Senior Triage Coordinator, CDC Emergency Operations (Day 47)\n\n[NOTE: This mailbox is unmonitored. The monitoring function was eliminated in 2025. We are aware of the irony.]`;
 }
 function cancelTriage() { hide('triage-confirm'); }
 
