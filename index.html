@@ -1254,6 +1254,8 @@ nav#breadcrumb {
     <button class="bc-step" id="bc-1" disabled>2 — Testing</button>
     <span class="bc-sep">›</span>
     <button class="bc-step" id="bc-2" disabled>3 — Protocol</button>
+    <span class="bc-sep">›</span>
+    <button class="bc-step" id="bc-3" disabled>4 — Sweep</button>
   </nav>
 
   <div id="screen-0-content">
@@ -1369,7 +1371,12 @@ nav#breadcrumb {
     <button class="btn btn-navy btn-block" onclick="uvFound()">✓ UV Beacon Located — Begin Sweep</button>
   </div>
 
-  <!-- SECTOR CHAIN -->
+  </div><!-- /screen-2-content -->
+
+  <div id="screen-3-content" style="display:none">
+  <button class="back-btn" onclick="showScreen(2)">← Protocol</button>
+
+  <!-- SECTOR CHAIN — one step at a time, nothing revealed ahead -->
   <div class="sec hidden" id="s-sectors">
 
     <div id="code-tally" style="margin-bottom:20px">
@@ -1488,7 +1495,7 @@ nav#breadcrumb {
 
   </div><!-- /s-sectors -->
 
-  </div><!-- /screen-2-content -->
+  </div><!-- /screen-3-content -->
 
 </div><!-- /main -->
 
@@ -1716,10 +1723,13 @@ function collapseOverlay() {
 let currentScreen = 0;
 
 function showScreen(n) {
-  // Screen 2 requires at least one name
+  // Guards
   if (n === 2 && !(ST.names && ST.names.length > 0)) return;
+  if (n === 3 && !ST.uvDone) return;
+  // Auto-advance: if UV already found, protocol screen goes straight to sweep
+  if (n === 2 && ST.uvDone) { n = 3; }
 
-  ['screen-0-content','screen-1-content','screen-2-content'].forEach((id, i) => {
+  ['screen-0-content','screen-1-content','screen-2-content','screen-3-content'].forEach((id, i) => {
     const el = document.getElementById(id);
     if (el) el.style.display = i === n ? 'block' : 'none';
   });
@@ -1730,16 +1740,15 @@ function showScreen(n) {
   save();
   updateBreadcrumb();
 
-  // Reveal screen-specific content
   if (n === 2) {
     ST.antidoteDone = true; save();
-    if (ST.uvDone) {
-      show('s-sectors');
-      (ST.codes || []).forEach((c, i) => fillTally(CODE_SEQ.indexOf(c), c));
-      renderSectorStep();
-    } else {
-      show('s-antidote');
-    }
+    show('s-antidote');
+  }
+
+  if (n === 3) {
+    show('s-sectors');
+    (ST.codes || []).forEach(c => fillTally(CODE_SEQ.indexOf(c), c));
+    renderSectorStep();
   }
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1750,6 +1759,7 @@ function updateBreadcrumb() {
     { id: 'bc-0', canVisit: true },
     { id: 'bc-1', canVisit: ST.resultsDone || (ST.maxScreen||0) >= 1 },
     { id: 'bc-2', canVisit: (ST.maxScreen||0) >= 2 },
+    { id: 'bc-3', canVisit: ST.uvDone || (ST.maxScreen||0) >= 3 },
   ];
   defs.forEach(({ id, canVisit }, i) => {
     const el = document.getElementById(id);
@@ -1789,7 +1799,7 @@ function restoreState() {
   currentScreen = ST.currentScreen || 0;
 
   // Restore screen visibility
-  ['screen-0-content','screen-1-content','screen-2-content'].forEach((id, i) => {
+  ['screen-0-content','screen-1-content','screen-2-content','screen-3-content'].forEach((id, i) => {
     const el = document.getElementById(id);
     if (el) el.style.display = i === currentScreen ? 'block' : 'none';
   });
@@ -1817,8 +1827,7 @@ function restoreState() {
   }
   if ((ST.antidoteDone || currentScreen >= 2) && !ST.uvDone) {
     show('s-antidote');
-  }
-}
+  }}
 
 // ══════════════════════════════════
 // DOM HELPERS
@@ -1910,10 +1919,9 @@ function showAntidote() { showScreen(2); }
 // ══════════════════════════════════
 function uvFound() {
   ST.uvDone = true; ST.antidoteDone = true; save();
-  // Beacon found — antidote intro is done, hide it
-  hide('s-antidote');
-  show('s-sectors');
-  renderSectorStep();
+  const btn = document.querySelector('[onclick="uvFound()"]');
+  if (btn) { btn.disabled = true; btn.textContent = '✓ UV Beacon Located'; }
+  showScreen(3);
 }
 
 // ══════════════════════════════════
