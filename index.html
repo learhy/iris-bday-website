@@ -1371,8 +1371,6 @@ nav#breadcrumb {
 
   <!-- SECTOR CHAIN -->
   <div class="sec hidden" id="s-sectors">
-    <div class="sec-title">Sector Sweep — UV Survey Protocol</div>
-    <p class="dim" style="margin-bottom:14px">Codes are stenciled in UV-reactive tracer compound. They glow pale yellow-green under the UV beacon. Enter each code as you find it.</p>
 
     <div id="code-tally" style="margin-bottom:20px">
       <div class="t-slot" id="t0">—</div>
@@ -1735,11 +1733,12 @@ function showScreen(n) {
   // Reveal screen-specific content
   if (n === 2) {
     ST.antidoteDone = true; save();
-    show('s-antidote');
     if (ST.uvDone) {
       show('s-sectors');
       (ST.codes || []).forEach((c, i) => fillTally(CODE_SEQ.indexOf(c), c));
       renderSectorStep();
+    } else {
+      show('s-antidote');
     }
   }
 
@@ -1816,7 +1815,7 @@ function restoreState() {
     if ((ST.codes || []).includes('21')) show('s-complete');
     renderSectorStep();
   }
-  if (ST.antidoteDone || currentScreen >= 2) {
+  if ((ST.antidoteDone || currentScreen >= 2) && !ST.uvDone) {
     show('s-antidote');
   }
 }
@@ -1911,8 +1910,9 @@ function showAntidote() { showScreen(2); }
 // ══════════════════════════════════
 function uvFound() {
   ST.uvDone = true; ST.antidoteDone = true; save();
+  // Beacon found — antidote intro is done, hide it
+  hide('s-antidote');
   show('s-sectors');
-  scrollTo('s-sectors');
   renderSectorStep();
 }
 
